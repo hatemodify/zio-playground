@@ -73,6 +73,7 @@ export const router = createBrowserRouter([
         path: '/games',
         element: lazyPage(() => import('./pages/GamesListPage')),
       },
+      { path: '/games/block-pop', element: lazyPage(() => import('./pages/BlockPopPage')) },
       { path: '/games/vehicle-missions', element: lazyPage(() => import('./pages/DiscoveryGamePage')) },
       { path: '/games/little-market', element: lazyPage(() => import('./pages/DiscoveryGamePage')) },
       { path: '/games/animal-families', element: lazyPage(() => import('./pages/DiscoveryGamePage')) },
