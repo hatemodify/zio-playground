@@ -81,7 +81,8 @@ export default function BlockPopPage() {
   const outOfMoves = !stageDone && !game.hand.some((piece) => piece && canPlace(game.board, game.size, piece));
   const active = selected === null ? null : game.hand[selected];
   const suggested = game.index === 0 && !stageDone ? game.solution[0] : null;
-  const preview = active && hover !== null ? placePiece(game.board, game.size, active, hover) : null;
+  const preview = active && hover !== null && (suggested === null || hover === suggested)
+    ? placePiece(game.board, game.size, active, hover) : null;
 
   useEffect(() => {
     if (game.goal === null) return;

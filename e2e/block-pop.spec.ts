@@ -51,6 +51,7 @@ test('opens from the illustrated catalog and teaches one square, a crossing, the
   await expect(board.getByRole('button')).toHaveCount(16);
   await board.locator('[data-filled=false]:not([data-hint])').first().click();
   await expect(page.getByRole('status')).toContainText('다른 빈칸');
+  await expect(board.locator('.bp-preview')).toHaveCount(0);
   const hint = board.locator('[data-hint=true]');
   await expect(hint).toHaveAttribute('data-hint', 'true');
   await hint.click();
@@ -191,7 +192,7 @@ test('stage 100 has a playable solution and unlocks free play permanently', asyn
 
 test('the enlarged board and the three-piece tray fit vertically on mobile and tablet', async ({ page }) => {
   await prepare(page);
-  for (const viewport of [{ width: 390, height: 740, minBoard: 350 }, { width: 768, height: 1024, minBoard: 620 }]) {
+  for (const viewport of [{ width: 320, height: 680, minBoard: 285 }, { width: 390, height: 740, minBoard: 350 }, { width: 768, height: 1024, minBoard: 620 }]) {
     await page.setViewportSize(viewport);
     await page.goto('/games/block-pop');
     const board = page.getByRole('group', { name: '블록 보드' });
@@ -201,6 +202,7 @@ test('the enlarged board and the three-piece tray fit vertically on mobile and t
     const field = (await board.boundingBox())!;
     const slots = (await tray.boundingBox())!;
     const main = (await page.locator('main').boundingBox())!;
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     expect(field.width).toBeGreaterThanOrEqual(viewport.minBoard);
     expect(slots.y).toBeGreaterThan(field.y + field.height);
     expect(slots.y + slots.height).toBeLessThanOrEqual(main.y + main.height);
