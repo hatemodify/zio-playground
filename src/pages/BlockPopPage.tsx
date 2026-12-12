@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useSound } from '@/hooks/use-sound';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useGamificationStore } from '@/stores/gamification-store';
-import { canPlace, dealPieces, STAGE_COUNT, openStage, pieceCells, pieceSize, placePiece, type Piece, type TileColor } from '@/lib/block-pop';
+import { boardPattern, canPlace, dealPieces, STAGE_COUNT, openStage, pieceCells, pieceSize, placePiece, type Piece, type TileColor } from '@/lib/block-pop';
 import BlockPopEffects from '@/components/games/BlockPopEffects';
 import '@/styles/block-pop.css';
 
@@ -12,7 +12,7 @@ const COPY = {
     title: '블록 팡팡', library: '게임 목록', stages: ['첫 번째 줄', '가로와 세로', '나란히 연결'], stageSelect: '스테이지 선택', freeLabel: '자유 놀이', stageLabel: (index: number) => `스테이지 ${index + 1}`,
     guides: ['반짝이는 칸에 블록을 놓아요.', '두 칸을 채워 가로와 세로를 함께 지워요.', '빈칸에 블록을 놓아 세 줄을 채워요.', '가로줄이나 세로줄을 마음껏 채워요.'],
     pick: '아래에서 블록을 골라요.', target: '네모 칸에 블록을 놓아요.', retry: '다른 빈칸을 찾아볼까요?',
-    swap: '블록 바꾸기', stuck: '새 블록으로 계속 놀아요.', next: '다음 스테이지', free: '자유 놀이 시작',
+    shuffle: '새 판', swap: '블록 바꾸기', stuck: '새 블록으로 계속 놀아요.', next: '다음 스테이지', free: '자유 놀이 시작',
     stageDone: '스테이지를 마쳤어요!', allDone: '100스테이지를 모두 마쳤어요!',
     pieces: '블록 조각', board: '블록 보드', empty: '빈칸', filled: '블록 있음',
     cell: (row: number, col: number) => `${row}행 ${col}열`,
@@ -24,7 +24,7 @@ const COPY = {
     title: 'Block Pop', library: 'Game list', stages: ['First line', 'Across and down', 'Line them up'], stageSelect: 'Choose a stage', freeLabel: 'Free play', stageLabel: (index: number) => `Stage ${index + 1}`,
     guides: ['Put the block in the glowing square.', 'Fill two spaces to clear a row and a column together.', 'Place blocks to clear three lines.', 'Fill as many rows or columns as you like.'],
     pick: 'Pick a block below.', target: 'Put the block in the grid.', retry: 'Try another empty space.',
-    swap: 'New blocks', stuck: 'Pick up new blocks to keep playing.', next: 'Next stage', free: 'Start free play',
+    shuffle: 'Shuffle', swap: 'New blocks', stuck: 'Pick up new blocks to keep playing.', next: 'Next stage', free: 'Start free play',
     stageDone: 'You finished the stage!', allDone: 'You finished all 100 stages!',
     pieces: 'Block pieces', board: 'Block board', empty: 'empty', filled: 'filled',
     cell: (row: number, col: number) => `Row ${row}, column ${col}`,
@@ -45,11 +45,15 @@ function PieceShape({ piece }: { piece: Piece }) {
 }
 
 type Game = Omit<ReturnType<typeof openStage>, 'hand'> & {
-  index: number; lines: number; combo: number; lastClearCount: number; hand: (Piece | null)[];
+  pattern: string; index: number; lines: number; combo: number; lastClearCount: number; hand: (Piece | null)[];
 };
 
-function setup(index: number): Game {
-  return { ...openStage(index), index, lines: 0, combo: 0, lastClearCount: 0 };
+const patternKey = (index: number) => `block-pop:last-board:${index}`;
+
+function setup(index: number, previous?: string): Game {
+  try { previous ??= sessionStorage.getItem(patternKey(index)) ?? undefined; } catch { /* Private browsing */ }
+  const stage = openStage(index, previous);
+  return { ...stage, pattern: boardPattern(stage.board), index, lines: 0, combo: 0, lastClearCount: 0 };
 }
 
 export default function BlockPopPage() {
@@ -76,8 +80,13 @@ export default function BlockPopPage() {
   const stageDone = game.goal !== null && game.lines >= game.goal;
   const outOfMoves = !stageDone && !game.hand.some((piece) => piece && canPlace(game.board, game.size, piece));
   const active = selected === null ? null : game.hand[selected];
-  const suggested = game.index === 0 && !stageDone ? game.size ** 2 - 1 : null;
+  const suggested = game.index === 0 && !stageDone ? game.solution[0] : null;
   const preview = active && hover !== null ? placePiece(game.board, game.size, active, hover) : null;
+
+  useEffect(() => {
+    if (game.goal === null) return;
+    try { sessionStorage.setItem(patternKey(game.index), game.pattern); } catch { /* Storage is optional. */ }
+  }, [game.index, game.pattern, game.goal]);
 
   useEffect(() => {
     if (!burst) return;
@@ -86,7 +95,8 @@ export default function BlockPopPage() {
   }, [burst]);
 
   function changeStage(next: number, focusBoard = true) {
-    setGame(setup(next));
+    drag.current = null;
+    setGame(setup(next, next === game.index ? game.pattern : undefined));
     setSelected(0);
     setFocusCell(0);
     setHover(null);
@@ -232,11 +242,14 @@ export default function BlockPopPage() {
         <section className="bp-play" aria-label={t.board}>
           <div className="bp-progress">
             <strong>{t.lines(game.lines, game.goal)}</strong>
+            {!freePlay && <button type="button" className="bp-shuffle" onClick={() => changeStage(game.index, false)}>
+              <span aria-hidden="true">↻</span> {t.shuffle}
+            </button>}
             {game.goal !== null && <span className="bp-progress-stars" aria-hidden="true">
               {Array.from({ length: game.goal }, (_, i) => <span key={i} className={i < game.lines ? 'bp-star-done' : undefined}>★</span>)}
             </span>}
           </div>
-          <div className="bp-board-frame" key={game.index} style={{ '--size': game.size } as CSSProperties}>
+          <div className="bp-board-frame" key={game.pattern} style={{ '--size': game.size } as CSSProperties}>
             <div ref={boardRef} className="bp-board" role="group" aria-label={t.board} onPointerLeave={() => { if (!drag.current) setHover(null); }}>
               {game.board.map((color, index) => {
                 const isPreview = !!preview?.placed.includes(index);
@@ -263,7 +276,7 @@ export default function BlockPopPage() {
             </button> : <div className="bp-hand" role="group" aria-label={t.pieces}>
               {Array.from({ length: 3 }, (_, slot) => {
                 const piece = game.hand[slot];
-                return <button className="bp-piece" key={slot} type="button" disabled={!piece}
+                return <button className="bp-piece" data-shape={piece?.shape} data-turned={piece?.turned} key={slot} type="button" disabled={!piece}
                   aria-label={t.piece(slot + 1, piece ? pieceCells(piece).length : 0)} aria-pressed={selected === slot}
                   onPointerDown={(event) => pickUp(event, slot)} onPointerMove={movePiece}
                   onPointerUp={releasePiece} onPointerCancel={cancelDrag} onLostPointerCapture={cancelDrag}

@@ -37,6 +37,9 @@
 }
 .bp-play { min-width: 0; position: relative; }
 .bp-progress { display: flex; min-height: 29px; align-items: center; justify-content: space-between; margin: 4px 0 2px; padding: 0 2px; font-size: 13px; }
+.bp-shuffle { display: flex; gap: 5px; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; color: #684b69; font-weight: 850; cursor: pointer; border-radius: 14px; background: #fff0f7; }
+.bp-shuffle span { font-size: 20px; }
+.bp-shuffle:active { transform: translateY(2px); }
 .bp-progress-stars { display: flex; align-items: center; gap: 5px; color: #697c88; font-size: 18px; }
 .bp-progress-stars .bp-star-done { color: #a85716; }
 .bp-board-frame {
