@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { findLines, openStage, placePiece, STAGE_COUNT, type Board } from '../src/lib/block-pop';
 
 async function prepare(page: Page, language: 'ko' | 'en' = 'ko') {
   await page.addInitScript((lang) => {
@@ -40,11 +41,16 @@ test('opens from the illustrated catalog and teaches one square, a crossing, the
   await page.getByRole('button', { name: '블록 2, 3칸' }).click();
   await board.getByRole('button', { name: '6행 6열, 빈칸' }).click();
   await expect(page.getByRole('status')).toContainText('연속 2번');
-  await expect(page.getByRole('status')).toContainText('세 가지 스테이지를 다 마쳤어요');
-  await page.getByRole('button', { name: '자유 놀이 시작' }).click();
-  await expect(page.getByText('자유 놀이', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '다음 스테이지' }).click();
+  const picker = page.getByRole('combobox', { name: '스테이지 선택' });
+  await expect(picker).toHaveValue('3');
+  await page.reload();
+  await expect(picker).toHaveValue('3');
+  await expect(picker.getByRole('option')).toHaveCount(4);
+  await picker.selectOption('0');
+  await expect(board.getByRole('button')).toHaveCount(16);
   const records = await page.evaluate(() => JSON.parse(localStorage.getItem('kidsedu-gamification')!).state.gameRecords);
-  expect(records).toEqual([expect.objectContaining({ gameId: 'block-pop', score: 6, stars: 3 })]);
+  expect(records).toEqual([expect.objectContaining({ gameId: 'block-pop', runId: 'block-pop:stage-3', stars: 3 })]);
 });
 
 test('supports dragging a block to the indicated square', async ({ page }) => {
@@ -79,4 +85,73 @@ test('English keyboard placement works with reduced motion on a small viewport',
   const next = (await page.getByRole('button', { name: 'Next stage' }).boundingBox())!;
   const main = (await page.locator('main').boundingBox())!;
   expect(next.y + next.height).toBeLessThanOrEqual(main.y + main.height);
+});
+
+test('all 100 stages open on distinct boards without a completed line', () => {
+  const boards = new Set<string>();
+  for (let index = 0; index < STAGE_COUNT; index++) {
+    const stage = openStage(index);
+    expect(stage.goal).toBeGreaterThan(0);
+    expect(findLines(stage.board, stage.size).count).toBe(0);
+    if (index > 0) expect(stage.hand).toHaveLength(3);
+    boards.add(stage.board.map((color) => color ? '#' : '.').join(''));
+  }
+  expect(boards.size).toBe(100);
+});
+
+test('stage 100 has a playable solution and unlocks free play permanently', async ({ page }) => {
+  await prepare(page);
+  await page.addInitScript(() => {
+    if (localStorage.getItem('kidsedu-gamification')) return;
+    localStorage.setItem('kidsedu-gamification', JSON.stringify({ state: { blockPopStage: 99 }, version: 1 }));
+  });
+  const stage = openStage(STAGE_COUNT - 1);
+  function solve(board: Board, slot: number, remaining: number): number[] | null {
+    if (remaining <= 0) return [];
+    const piece = stage.hand[slot];
+    if (!piece) return null;
+    const moves = board.flatMap((_, origin) => {
+      const move = placePiece(board, stage.size, piece, origin);
+      return move ? [{ origin, ...move }] : [];
+    }).sort((a, b) => b.clear.count - a.clear.count);
+    for (const { origin, clear, board: next } of moves) {
+      const tail = solve(next, slot + 1, remaining - clear.count);
+      if (tail) return [origin, ...tail];
+    }
+    return null;
+  }
+  const solution = solve(stage.board, 0, stage.goal!);
+  expect(solution).not.toBeNull();
+
+  await page.goto('/games/block-pop');
+  const picker = page.getByRole('combobox', { name: '스테이지 선택' });
+  await expect(picker).toHaveValue('99');
+  const tray = page.getByRole('group', { name: '블록 조각' });
+  for (const [slot, origin] of solution!.entries()) {
+    await tray.getByRole('button').nth(slot).click();
+    await page.locator('[data-cell="' + origin + '"]').click();
+  }
+  await expect(page.getByRole('status')).toContainText('100스테이지를 모두 마쳤어요');
+  await page.getByRole('button', { name: '자유 놀이 시작' }).click();
+  await expect(picker).toHaveValue('100');
+  await page.reload();
+  await expect(picker).toHaveValue('100');
+});
+
+test('the enlarged board and the three-piece tray fit vertically on mobile and tablet', async ({ page }) => {
+  await prepare(page);
+  for (const viewport of [{ width: 390, height: 740, minBoard: 350 }, { width: 768, height: 1024, minBoard: 620 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/games/block-pop');
+    const board = page.getByRole('group', { name: '블록 보드' });
+    const tray = page.getByRole('group', { name: '블록 조각' });
+    await expect(tray.getByRole('button')).toHaveCount(3);
+    await expect(board).toBeVisible();
+    const field = (await board.boundingBox())!;
+    const slots = (await tray.boundingBox())!;
+    const main = (await page.locator('main').boundingBox())!;
+    expect(field.width).toBeGreaterThanOrEqual(viewport.minBoard);
+    expect(slots.y).toBeGreaterThan(field.y + field.height);
+    expect(slots.y + slots.height).toBeLessThanOrEqual(main.y + main.height);
+  }
 });

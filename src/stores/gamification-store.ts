@@ -1,5 +1,6 @@
 import { earnedMilestones } from '@/lib/sticker-rules';
 import { localDate } from '@/lib/local-date';
+import { STAGE_COUNT } from '@/lib/block-pop';
 import { useProgressStore } from './progress-store';
 import { create, type StateCreator } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -15,11 +16,13 @@ interface GamificationState {
   unlockedGames: string[];
   characterOutfits: string[];
   gameRecords: GameRecord[];
+  blockPopStage: number;
 
   // Actions
   addStars: (count: number) => void;
   checkAndClaimDailyBonus: () => { bonusStars: number; newStreak: number };
   completeGame: (record: GameRecord) => string[];
+  unlockBlockPopStage: (index: number) => void;
   unlockGame: (gameId: string) => void;
   addSticker: (stickerId: string) => void;
   unlockOutfit: (outfitId: string) => void;
@@ -42,6 +45,7 @@ const initialState = {
   unlockedGames: ['matching', 'sorting'] as string[],
   characterOutfits: ['default'] as string[],
   gameRecords: [] as GameRecord[],
+  blockPopStage: 0,
 };
 
 function getDateString(): string {
@@ -142,6 +146,11 @@ export const useGamificationStore = create<GamificationState>()(
             stickers: [...state.stickers, ...earned] };
         });
         return earned;
+      },
+
+      unlockBlockPopStage: (index) => {
+        if (!Number.isInteger(index) || index < 0 || index > STAGE_COUNT) return;
+        set((state) => index > state.blockPopStage ? { blockPopStage: index } : state);
       },
 
       resetGamification: () => set(initialState),
