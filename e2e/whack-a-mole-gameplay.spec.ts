@@ -56,6 +56,8 @@ test('폭탄을 누르면 하트가 줄고 폭발 효과가 나타나며 세 번
 
 test('시간 안에 목표를 못 채우면 재도전 화면을 보여준다', async ({ page }) => {
   await page.goto('/games/whack-a-mole');
+  // The route is lazy-loaded. The first spawn confirms the stage timer has started.
+  await expect(page.locator('button[data-kind="vehicle"]')).toBeVisible();
   await page.clock.runFor(20500);
   await expect(page.getByRole('heading', { name: '한 번 더 도전해요!' })).toBeVisible();
   await expect(page.getByText(/시간이 끝났어요/)).toBeVisible();
