@@ -48,7 +48,11 @@ export function createDiscoveryQuestions(mode: DiscoveryId, difficulty: Difficul
   const foods = shuffled(FOODS);
   const vehicles = shuffled(VEHICLES);
   const pool = picturesForTheme(theme);
-  const words = shuffled(pool.filter((word) => difficulty !== 'easy' || (language === 'ko' ? word.name.length <= 3 : word.english.length <= 4)));
+  // The old word-builder used these two illustrations outside the main word catalogue.
+  const extraIds = (['umbrella', 'butterfly'] as const).filter((id) => theme === 'all' || (theme === 'animals' && id === 'butterfly'));
+  const extraWords = extraIds.map((id) => ({ id, ...TWEMOJI_PICTURES[id] }));
+  const wordPool = mode === 'picture-words' ? [...pool, ...extraWords] : pool;
+  const words = shuffled(wordPool.filter((word) => difficulty !== 'easy' || (language === 'ko' ? word.name.length <= 3 : word.english.length <= 4)));
   return Array.from({ length: count }, (_, i) => {
     if (mode === 'vehicle-missions') {
       const vehicle = vehicles[i % vehicles.length];

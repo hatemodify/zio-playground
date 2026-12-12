@@ -20,7 +20,7 @@ export default function DiscoveryGamePage() {
 function DiscoveryGame({ id }: { id: DiscoveryId }) {
   const config = DISCOVERY_GAMES[id];
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
-  const [theme, setTheme] = useState<PictureTheme>('vehicles');
+  const [theme, setTheme] = useState<PictureTheme>(id === 'picture-words' ? 'all' : 'vehicles');
   const [language, setLanguage] = useState<'ko' | 'en'>('ko');
   const [questions, setQuestions] = useState<DiscoveryQuestion[]>([]);
   const [round, setRound] = useState(0);

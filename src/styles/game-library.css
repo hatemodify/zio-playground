@@ -31,7 +31,6 @@
 .game-library-hero-ddori { position: absolute; z-index: 2; width: clamp(145px, 26vw, 232px); height: auto; right: 7%; bottom: 10px; filter: drop-shadow(0 8px 0 #33755024); }
 .game-library-hero-friend { position: absolute; z-index: 2; right: 31%; bottom: 22px; width: clamp(56px, 10vw, 98px); height: auto; transform: rotate(-11deg); filter: drop-shadow(0 7px 2px #33755025); }
 .game-library-count { color: #764269; background: #ffe5ec; box-shadow: inset 0 0 0 2px #fff; }
-.game-library-lab { border: 3px solid #fff; background: radial-gradient(circle at 89% 18%, #fff0ad 0 38px, transparent 39px), linear-gradient(110deg, #d8f3ed, #e9dcf8); box-shadow: 0 5px 0 #dcd3e5, 0 8px 20px #54446912; }
 .game-library-filter { border: 2px solid #e5d8e7; background: #fff; color: #675668; box-shadow: 0 3px 0 #e8dee8; transition: transform .15s, box-shadow .15s; }
 .game-library-filter.is-selected { border-color: #a85995; background: #a85995; color: #fff; box-shadow: 0 4px 0 #76416d; }
 .game-library-filter:active { transform: translateY(2px); box-shadow: none; }

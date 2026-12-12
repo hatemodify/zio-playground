@@ -89,7 +89,7 @@ export const router = createBrowserRouter([
       { path: '/games/number-bonds', element: lazyPage(() => import('./pages/NumberBondsGamePage')) },
       { path: '/games/listen-find', element: lazyPage(() => import('./pages/ListenFindGamePage')) },
       { path: '/games/clock', element: lazyPage(() => import('./pages/ClockGamePage')) },
-      { path: '/games/number-rain', element: lazyPage(() => import('./pages/NumberRainGamePage')) },
+      { path: '/games/number-rain', element: <Navigate to="/games" replace /> },
       { path: '/games/daruma', element: lazyPage(() => import('./pages/DarumaGamePage')) },
       { path: '/games/juice-math', element: lazyPage(() => import('./pages/JuiceMathGamePage')) },
       { path: '/games/mini-festival', element: lazyPage(() => import('./pages/MiniFestivalGamePage')) },
@@ -111,26 +111,14 @@ export const router = createBrowserRouter([
         path: '/games/coloring',
         element: lazyPage(() => import('./pages/ColoringGamePage')),
       },
-      {
-        path: '/games/shadow',
-        element: lazyPage(() => import('./pages/ShadowGamePage')),
-      },
-      {
-        path: '/games/word-builder',
-        element: lazyPage(() => import('./pages/WordBuilderGamePage')),
-      },
-      {
-        path: '/games/missing-char',
-        element: lazyPage(() => import('./pages/MissingCharGamePage')),
-      },
+      { path: '/games/shadow', element: <Navigate to="/games/vehicle-missions" replace /> },
+      { path: '/games/word-builder', element: <Navigate to="/games/picture-words" replace /> },
+      { path: '/games/missing-char', element: <Navigate to="/games/sorting" replace /> },
       {
         path: '/games/size-compare',
         element: lazyPage(() => import('./pages/SizeCompareGamePage')),
       },
-      {
-        path: '/games/odd-one-out',
-        element: lazyPage(() => import('./pages/OddOneOutGamePage')),
-      },
+      { path: '/games/odd-one-out', element: <Navigate to="/games" replace /> },
       {
         path: '/games/memory-sequence',
         element: lazyPage(() => import('./pages/MemorySequenceGamePage')),
@@ -139,14 +127,8 @@ export const router = createBrowserRouter([
         path: '/games/free-draw',
         element: lazyPage(() => import('./pages/FreeDrawGamePage')),
       },
-      {
-        path: '/games/puzzle',
-        element: lazyPage(() => import('./pages/PuzzleGamePage')),
-      },
-      {
-        path: '/games/connect-dots',
-        element: lazyPage(() => import('./pages/ConnectDotsGamePage')),
-      },
+      { path: '/games/puzzle', element: <Navigate to="/games" replace /> },
+      { path: '/games/connect-dots', element: <Navigate to="/games" replace /> },
       {
         path: '/games/whack-a-mole',
         element: lazyPage(() => import('./pages/WhackAMoleGamePage')),

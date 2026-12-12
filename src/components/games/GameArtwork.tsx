@@ -17,15 +17,9 @@ const ART: Record<string, { picture: PictureId; friend?: PictureId; text?: strin
   matching: { picture: 'rabbit', text: '토끼', background: '#e3edf6' },
   sorting: { picture: 'car', text: '1 2 3', background: '#fae8d8' },
   coloring: { picture: 'parrot', text: '● ● ●', background: '#f5e4e8' },
-  shadow: { picture: 'elephant', text: '?', background: '#dfe3ef' },
-  'word-builder': { picture: 'banana', text: '바 나 나', background: '#f9f0cf' },
-  'missing-char': { picture: 'police-car', text: '1 ? 3', background: '#e3edf6' },
   'size-compare': { picture: 'elephant', friend: 'rabbit', background: '#e3efd9' },
-  'odd-one-out': { picture: 'rabbit', friend: 'penguin', text: '?', background: '#f5e5d9' },
   'memory-sequence': { picture: 'monkey', text: '1 2 3', background: '#e9e5f6' },
   'free-draw': { picture: 'parrot', text: '○ △ □', background: '#f9efd6' },
-  puzzle: { picture: 'panda', text: '□', background: '#e6e8f5' },
-  'connect-dots': { picture: 'giraffe', text: '1 · 2', background: '#f5eedc' },
   'whack-a-mole': { picture: 'car', friend: 'police-car', background: '#e1eacb' },
   'juice-math': { picture: 'strawberry', friend: 'orange', text: '3 + 4', background: '#ffe4e6' },
   'number-compare': { picture: 'elephant', friend: 'pig', text: '>', background: '#e4eff4' },
@@ -39,7 +33,6 @@ const ART: Record<string, { picture: PictureId; friend?: PictureId; text?: strin
   'number-bonds': { picture: 'rabbit', friend: 'rabbit', text: '3 + ?', background: '#e7f3e1' },
   'shape-explorer': { picture: 'kite', friend: 'soccer-ball', text: '○ △ □', background: '#fde8e6' },
   maze: { picture: 'rabbit', friend: 'carrot', text: '⌐ ¬', background: '#e9f0d8' },
-  'number-rain': { picture: 'umbrella', text: '3 7 1', background: '#dcebf7' },
   clock: { picture: 'alarm-clock', text: '3:30', background: '#e3eefb' },
 };
 const PALETTES = [

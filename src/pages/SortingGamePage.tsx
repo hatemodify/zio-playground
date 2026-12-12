@@ -1,60 +1,55 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import Button from '@/components/ui/Button';
 import { CharacterDdori, RewardCelebration } from '@/components/features';
 import { useSound } from '@/hooks/use-sound';
 import { useGameLogic } from '@/hooks/use-game-logic';
-import { NUMBERS_DATA, HANGUL_CONSONANTS, ENGLISH_DATA } from '@/data';
+import { shuffled } from '@/data/picture-content';
 import { cn } from '@/lib/cn';
-import type { LearningCategory } from '@/types/learning';
+
+const TOTAL_ROUNDS = 5;
 
 export default function SortingGamePage() {
   const navigate = useNavigate();
   const { state: gameState, start, addScore, finish, reset, score, calculateStars, earnedStickers } = useGameLogic({ gameId: 'sorting' });
   const { play } = useSound();
 
-  const [category] = useState<LearningCategory>('numbers');
   const [round, setRound] = useState(0);
-  const [totalRounds] = useState(5);
-  const [orderedItems, setOrderedItems] = useState<{ character: string; label: string }[]>([]);
-  const [shuffledItems, setShuffledItems] = useState<{ character: string; label: string; placed: boolean }[]>([]);
+  const [orderedItems, setOrderedItems] = useState<string[]>([]);
+  const [shuffledItems, setShuffledItems] = useState<{ character: string; placed: boolean }[]>([]);
   const [slots, setSlots] = useState<(string | null)[]>([]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [showReward, setShowReward] = useState(true);
-  const itemCount = 3; // Easy
+  const nextRound = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fillGap = round >= 2;
 
-  const startRound = useCallback(() => {
-    // Pick a random starting position for variety
-    let source: { character: string; label: string }[];
-    if (category === 'numbers') {
-      const startIdx = Math.floor(Math.random() * Math.max(1, NUMBERS_DATA.length - itemCount));
-      source = NUMBERS_DATA.slice(startIdx, startIdx + itemCount).map((n) => ({ character: n.character, label: n.koreanName }));
-    } else if (category === 'hangul') {
-      const startIdx = Math.floor(Math.random() * Math.max(1, HANGUL_CONSONANTS.length - itemCount));
-      source = HANGUL_CONSONANTS.slice(startIdx, startIdx + itemCount).map((h) => ({ character: h.character, label: h.name }));
-    } else {
-      const startIdx = Math.floor(Math.random() * Math.max(1, ENGLISH_DATA.length - itemCount));
-      source = ENGLISH_DATA.slice(startIdx, startIdx + itemCount).map((e) => ({ character: e.uppercase, label: e.word }));
-    }
-
+  const startRound = useCallback((roundIndex: number) => {
+    const count = Math.min(5, roundIndex + 3);
+    const source = Array.from({ length: count }, (_, i) => String(i + 1));
+    const missing = [1, 3, 0][roundIndex - 2];
+    const choices = missing === undefined
+      ? source
+      : [source[missing], ...shuffled(source.filter((_, i) => i !== missing)).slice(0, 2)];
     setOrderedItems(source);
-    setShuffledItems(source.map((s) => ({ ...s, placed: false })).sort(() => Math.random() - 0.5));
-    setSlots(Array(source.length).fill(null));
+    setShuffledItems(shuffled(choices).map((character) => ({ character, placed: false })));
+    setSlots(source.map((character, index) => missing === undefined || index === missing ? null : character));
     setSelectedIndex(null);
-  }, [category, itemCount]);
+  }, []);
 
   const startGame = useCallback(() => {
+    if (nextRound.current !== null) clearTimeout(nextRound.current);
     setRound(0);
-    start(totalRounds);
-    startRound();
-  }, [start, totalRounds, startRound]);
+    start(TOTAL_ROUNDS);
+    startRound(0);
+  }, [start, startRound]);
 
   useEffect(() => {
-    if (gameState === 'ready') {
-      startGame();
-    }
+    if (gameState === 'ready') startGame();
   }, [gameState, startGame]);
+  useEffect(() => () => {
+    if (nextRound.current !== null) clearTimeout(nextRound.current);
+  }, []);
 
   const handleItemClick = useCallback((index: number) => {
     if (shuffledItems[index].placed) return;
@@ -62,11 +57,11 @@ export default function SortingGamePage() {
     play('drag_pickup');
   }, [shuffledItems, play]);
 
-  const handleSlotClick = useCallback((slotIndex: number) => {
-    if (selectedIndex === null || slots[slotIndex] !== null) return;
+  const handleSlotClick = useCallback((slotIndex: number, itemIndex = selectedIndex) => {
+    if (itemIndex === null || slots[slotIndex] !== null) return;
 
-    const item = shuffledItems[selectedIndex];
-    const correctChar = orderedItems[slotIndex].character;
+    const item = shuffledItems[itemIndex];
+    const correctChar = orderedItems[slotIndex];
 
     if (item.character === correctChar) {
       // Correct placement
@@ -76,7 +71,7 @@ export default function SortingGamePage() {
       setSlots(newSlots);
 
       const newShuffled = [...shuffledItems];
-      newShuffled[selectedIndex] = { ...newShuffled[selectedIndex], placed: true };
+      newShuffled[itemIndex] = { ...newShuffled[itemIndex], placed: true };
       setShuffledItems(newShuffled);
       setSelectedIndex(null);
 
@@ -85,12 +80,13 @@ export default function SortingGamePage() {
         play('correct');
         addScore(1);
 
-        setTimeout(() => {
-          if (round + 1 >= totalRounds) {
+        nextRound.current = setTimeout(() => {
+          nextRound.current = null;
+          if (round + 1 >= TOTAL_ROUNDS) {
             finish();
           } else {
-            setRound((r) => r + 1);
-            startRound();
+            setRound(round + 1);
+            startRound(round + 1);
           }
         }, 800);
       }
@@ -99,7 +95,7 @@ export default function SortingGamePage() {
       play('wrong');
       setSelectedIndex(null);
     }
-  }, [selectedIndex, slots, shuffledItems, orderedItems, play, addScore, round, totalRounds, finish, startRound]);
+  }, [selectedIndex, slots, shuffledItems, orderedItems, play, addScore, round, finish, startRound]);
 
   const handleRestart = useCallback(() => {
     setShowReward(true);
@@ -135,7 +131,7 @@ export default function SortingGamePage() {
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold text-games">순서 맞추기</h2>
         <span className="text-sm font-medium text-text-medium">
-          {round + 1} / {totalRounds}
+          {round + 1} / {TOTAL_ROUNDS}
         </span>
       </div>
 
@@ -143,19 +139,19 @@ export default function SortingGamePage() {
       <div className="h-2 overflow-hidden rounded-full bg-games/15">
         <motion.div
           className="h-full rounded-full bg-games"
-          animate={{ width: `${(round / totalRounds) * 100}%` }}
+          animate={{ width: `${(round / TOTAL_ROUNDS) * 100}%` }}
         />
       </div>
 
       {/* Drop slots */}
       <div className="flex flex-col items-center gap-2">
-        <span className="text-sm font-medium text-text-medium">올바른 순서로 놓아 보세요!</span>
-        <div className="flex gap-3">
+        <span className="text-sm font-medium text-text-medium">{fillGap ? '빈칸에 들어갈 숫자를 찾아요!' : '올바른 순서로 놓아 보세요!'}</span>
+        <div className="flex w-full max-w-sm justify-center gap-2">
           {slots.map((slot, i) => (
             <motion.button
               key={i}
               className={cn(
-                'flex h-16 w-16 items-center justify-center rounded-xl border-2 border-dashed',
+                'flex h-14 w-14 min-w-0 items-center justify-center rounded-xl border-2 border-dashed sm:h-16 sm:w-16',
                 'touch-manipulation select-none transition-all',
                 slot
                   ? 'border-success bg-success/10 text-success'
@@ -163,13 +159,15 @@ export default function SortingGamePage() {
                     ? 'border-games bg-games/10'
                     : 'border-text-light bg-white',
               )}
+              data-slot={i}
+              disabled={slot !== null}
               onClick={() => handleSlotClick(i)}
               whileTap={{ scale: 0.95 }}
             >
               {slot ? (
                 <span className="font-display text-2xl font-bold">{slot}</span>
               ) : (
-                <span className="text-xs text-text-light">{i + 1}</span>
+                <span className="text-xs text-text-medium">{fillGap ? '?' : i + 1}</span>
               )}
             </motion.button>
           ))}
@@ -177,12 +175,12 @@ export default function SortingGamePage() {
       </div>
 
       {/* Source items */}
-      <div className="flex justify-center gap-3">
+      <div className="flex justify-center gap-2" role="group" aria-label="숫자 카드">
         {shuffledItems.map((item, i) => (
           <motion.button
             key={`${item.character}-${i}`}
             className={cn(
-              'flex h-16 w-16 items-center justify-center rounded-xl shadow-card',
+              'flex h-14 w-14 items-center justify-center rounded-xl shadow-card sm:h-16 sm:w-16',
               'touch-manipulation select-none transition-all',
               item.placed
                 ? 'invisible'
@@ -190,7 +188,14 @@ export default function SortingGamePage() {
                   ? 'bg-games text-white ring-2 ring-games/50 scale-110'
                   : 'bg-white text-games',
             )}
-            onClick={() => handleItemClick(i)}
+            disabled={item.placed}
+            onClick={() => {
+              if (!fillGap) { handleItemClick(i); return; }
+              const gap = slots.indexOf(null);
+              if (gap < 0) return;
+              if (orderedItems[gap] === item.character) handleSlotClick(gap, i);
+              else play('wrong');
+            }}
             whileTap={{ scale: 0.9 }}
             layout
           >
@@ -204,7 +209,7 @@ export default function SortingGamePage() {
         <CharacterDdori
           expression={selectedIndex !== null ? 'thinking' : 'encouraging'}
           size="sm"
-          message={selectedIndex !== null ? '어디에 놓을까?' : '글자를 골라봐!'}
+          message={selectedIndex !== null ? '어디에 놓을까?' : '숫자를 골라봐!'}
         />
       </div>
     </div>
