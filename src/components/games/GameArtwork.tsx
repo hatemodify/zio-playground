@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import Picture from './Picture';
+import { PLAY_SCENES } from '@/data/play-scenes';
 import type { PictureId } from '@/data/picture-content';
 
 const ART: Record<string, { picture: PictureId; friend?: PictureId; text?: string; background: string }> = {
@@ -51,6 +52,10 @@ const PALETTES = [
 ] as const;
 
 export default function GameArtwork({ gameId }: { gameId: string }) {
+  const scene = PLAY_SCENES[gameId];
+  if (scene) return <div aria-hidden="true" className="game-artwork game-artwork-story">
+    <img src={scene} alt="" width="640" height="426" decoding="async" />
+  </div>;
   const art = ART[gameId] ?? ART.matching;
   const palette = PALETTES[[...gameId].reduce((value, letter) => value + letter.charCodeAt(0), 0) % PALETTES.length];
   const style = { '--art-sky': palette.sky, '--art-hill': palette.hill, '--art-glow': palette.glow, '--art-detail': art.background } as CSSProperties;

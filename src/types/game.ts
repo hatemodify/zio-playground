@@ -38,7 +38,8 @@ export type GameId =
   | 'maze'
   | 'listen-find'
   | 'clock'
-  | 'number-rain';
+  | 'number-rain'
+  | 'block-pop';
 
 export type GameState = 'ready' | 'playing' | 'success' | 'fail' | 'reward';
 

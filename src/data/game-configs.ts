@@ -34,6 +34,12 @@ const DISCOVERY_CATEGORIES: Record<DiscoveryId, LearningCategory[]> = {
 };
 
 export const GAME_CONFIGS: GameConfig[] = [
+  {
+    id: 'block-pop', name: '블록 팡팡', description: '블록을 놓고 가로줄과 세로줄을 팡팡 없애요.',
+    icon: 'blocks', kind: 'learning', focus: '도형 · 공간 감각', isNew: true, categories: ['shapes'],
+    difficulties: { easy: { label: '첫 번째 줄', itemCount: 4 }, normal: { label: '가로와 세로', itemCount: 6 }, hard: { label: '나란히 연결', itemCount: 8 } },
+    unlockThreshold: 0, rules: ['블록을 골라 빈칸을 누르거나 끌어 놓아요.', '빈칸 없이 한 줄을 채우면 그 줄이 사라져요.'],
+  },
   ...Object.entries(DISCOVERY_GAMES).map(([id, game]): GameConfig => ({
     id: id as GameId, name: game.title, description: game.subtitle, icon: game.picture,
     kind: 'learning', focus: game.objective, isNew: true,
