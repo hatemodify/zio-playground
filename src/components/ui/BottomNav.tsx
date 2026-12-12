@@ -209,7 +209,7 @@ function BottomNav({ landscape = false }: BottomNavProps) {
           <motion.button
             key={item.path}
             className={cn(
-              'relative flex min-h-[56px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-radius-lg px-3',
+              'relative flex min-h-[56px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-radius-lg px-3 max-[336px]:min-w-0 max-[336px]:flex-1 max-[336px]:px-1',
               'touch-manipulation select-none transition-colors duration-200',
               active ? item.activeColor : 'text-text-light',
             )}

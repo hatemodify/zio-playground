@@ -15,16 +15,6 @@ const SHAPES = {
 type Shape = keyof typeof SHAPES;
 export type Piece = { shape: Shape; color: TileColor; turned?: boolean };
 const COLORS: TileColor[] = ['peach', 'mint', 'berry', 'sky', 'honey'];
-const TILE_CODES: Record<string, TileColor | undefined> = {
-  p: 'peach', m: 'mint', b: 'berry', s: 'sky', h: 'honey',
-};
-
-const TUTORIAL = [
-  { size: 4, goal: 1, rows: ['....', '....', '....', 'mmm.'], pieces: ['dot'] },
-  { size: 6, goal: 2, rows: ['.....s', '.....s', '.....s', '.....s', '.....s', 'bbbb..'], pieces: ['pair', 'tall', 'corner'] },
-  { size: 8, goal: 3, rows: ['.......s', '.......s', '.......s', '.......s', '.......s', 'hhhhh..s', '.......s', 'mmmmmm..'], pieces: ['pair', 'bar', 'square'] },
-] as const satisfies readonly { size: number; goal: number | null; rows: readonly string[]; pieces: readonly Shape[] }[];
-
 export const STAGE_COUNT = 100;
 
 const CHAPTERS: readonly { lines: number; crossing: boolean; shapes: readonly Shape[] }[] = [
@@ -45,19 +35,52 @@ type Stage = {
   goal: number | null;
   board: Board;
   hand: Piece[];
+  solution: number[];
 };
 
-function seededRandom(index: number) {
-  let seed = Math.imul(index + 1, 2654435761) >>> 0;
+function seededRandom(index: number, roundSeed: number) {
+  let seed = (Math.imul(index + 1, 2654435761) ^ roundSeed) >>> 0;
   return (max: number) => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return Math.floor(seed / 4294967296 * max);
   };
 }
 
-function makeChallenge(index: number): Stage {
+type PickIndex = ReturnType<typeof seededRandom>;
+
+// Move the lesson around the board, keeping the same one- or two-move demonstration.
+function makeTutorial(index: number, pick: PickIndex): Stage {
+  const size = 4 + index * 2;
+  const board: Board = Array<null>(size * size).fill(null);
+  const turned = pick(2) === 1;
+  const at = (x: number, y: number) => turned ? x * size + y : y * size + x;
+  const row = pick(size);
+  const gap = pick(size - (index === 0 ? 0 : 1));
+  const solution = [at(gap, row)];
+  const shapes: Shape[] = index === 0 ? ['dot'] : index === 1 ? ['pair', 'tall', 'corner'] : ['pair', 'bar', 'square'];
+  const hand = shapes.map((shape, i) => ({ shape, color: COLORS[i], turned }));
+
+  for (let x = 0; x < size; x++) board[at(x, row)] = 'mint';
+  board[at(gap, row)] = null;
+  if (index > 0) {
+    const col = gap + pick(2);
+    board[at(gap + 1, row)] = null;
+    for (let y = 0; y < size; y++) if (y !== row) board[at(col, y)] = 'sky';
+    if (index === 2) {
+      // The crossing removes one of the three squares needed by the bar.
+      const other = (row + 1 + pick(size - 1)) % size;
+      const left = Math.max(0, Math.min(size - 3, col - pick(3)));
+      for (let x = 0; x < size; x++) {
+        if (x < left || x >= left + 3) board[at(x, other)] = 'honey';
+      }
+      solution.push(at(left, other));
+    }
+  }
+  return { size, board, hand, goal: index + 1, solution };
+}
+
+function makeChallenge(index: number, pick: PickIndex): Stage | null {
   const chapter = CHAPTERS[Math.floor(index / 10)];
-  const pick = seededRandom(index);
   const size = 8;
   const blank = (): Board => Array<TileColor | null>(size * size).fill(null);
   for (let attempt = 0; attempt < 200; attempt++) {
@@ -75,6 +98,8 @@ function makeChallenge(index: number): Stage {
       for (let y = 0; y < size; y++) board[at(col, y)] = COLORS[pick(COLORS.length)];
     }
 
+    // Scatter extra tiles outside the target lines, never in the solution slots.
+    const spare = board.flatMap((cell, i) => cell ? [] : [i]);
     const unclaimed: Board = board.map((cell) => cell ? null : 'mint');
     const hand: Piece[] = [];
     const solution: number[] = [];
@@ -94,7 +119,13 @@ function makeChallenge(index: number): Stage {
       hand.push(piece);
       solution.push(origin);
     }
-    if (hand.length !== 3 || findLines(board, size).count) continue;
+    if (hand.length !== 3) continue;
+    const scatter = 2 + pick(2 + Math.floor(index / 15));
+    for (let i = 0; i < scatter; i++) {
+      const [cell] = spare.splice(pick(spare.length), 1);
+      board[cell] = COLORS[pick(COLORS.length)];
+    }
+    if (findLines(board, size).count) continue;
 
     // Replay legal placements because an early line clear can break a later crossing.
     let check = board;
@@ -105,24 +136,27 @@ function makeChallenge(index: number): Stage {
       check = move.board;
       cleared += move.clear.count;
     }
-    if (cleared >= chapter.lines) return { size, goal: chapter.lines, board, hand };
+    if (cleared >= chapter.lines) return { size, goal: chapter.lines, board, hand, solution };
   }
-  throw new Error(`No verified Block Pop layout for stage ${index + 1}`);
+  return null;
 }
 
-export function openStage(index: number): Stage {
+export function boardPattern(board: Board) {
+  return board.map((color) => color ? '1' : '0').join('');
+}
+
+export function openStage(index: number, previous?: string | null, seed = Math.floor(Math.random() * 2 ** 32)): Stage {
   if (index === STAGE_COUNT) {
     const board: Board = Array<null>(64).fill(null);
-    return { size: 8, goal: null, board, hand: dealPieces(board, 8, true) };
+    return { size: 8, goal: null, board, hand: dealPieces(board, 8, true), solution: [] };
   }
-  const tutorial = TUTORIAL[index];
-  if (!tutorial) return makeChallenge(index);
-  return {
-    size: tutorial.size,
-    goal: tutorial.goal,
-    board: tutorial.rows.flatMap((row) => [...row].map((code) => TILE_CODES[code] ?? null)),
-    hand: tutorial.pieces.map((shape, i): Piece => ({ shape, color: COLORS[i] })),
-  };
+  // Retry collisions, then use two independently verified seeds if a search exhausted its budget.
+  for (const roundSeed of [seed, seed ^ 0x9e3779b9, 0, 0x12345678]) {
+    const pick = seededRandom(index, roundSeed);
+    const stage = index < 3 ? makeTutorial(index, pick) : makeChallenge(index, pick);
+    if (stage && boardPattern(stage.board) !== previous) return stage;
+  }
+  throw new Error(`No verified Block Pop layout for stage ${index + 1}`);
 }
 
 export function pieceCells(piece: Piece): readonly Point[] {

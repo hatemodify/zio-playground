@@ -22,12 +22,29 @@ async function readEquation(page: Page) {
   return { a: Number(a), b: Number(b), plus: op === '더하기' };
 }
 
-/** Pours or removes the requested fruit, then names the total. */
-async function serveOneJuice(page: Page) {
-  const { a, b, plus } = await readEquation(page);
+async function changeOrder(page: Page) {
+  const order = page.locator('.juice-request');
+  const a = Number((await order.innerText()).match(/(\d+)개 주세요/)![1]);
+  await expect(page.getByRole('math')).toHaveCount(0);
+  await expect(page.locator('.juice-fruits [role=listitem]')).toHaveCount(0);
+  for (let step = 0; step < a; step++) await page.getByRole('button', { name: /넣기$/ }).click();
+  await expect(page.getByText('주문을 바꿀게요!')).toBeVisible();
+  await expect(page.locator('.juice-fruits [role=listitem]')).toHaveCount(a);
+  const [, count, action] = (await order.innerText()).match(/(\d+)개 (더 넣어|빼) 주세요/)!;
+  return { a, b: Number(count), plus: action === '더 넣어' };
+}
+
+async function serveOneJuice(page: Page, adding: boolean) {
+  const { a, b, plus } = await changeOrder(page);
+  expect(plus).toBe(adding);
   const button = page.getByRole('button', { name: plus ? /넣기$/ : /덜어내기$/ });
   for (let step = 0; step < b; step++) await button.click();
-  await page.getByRole('button', { name: `답 ${plus ? a + b : a - b}`, exact: true }).click();
+  const answer = plus ? a + b : a - b;
+  await expect(page.locator('.juice-fruits [role=listitem]')).toHaveCount(answer);
+  await expect(page.getByRole('math')).toHaveCount(0);
+  await page.getByRole('button', { name: `답 ${answer}`, exact: true }).click();
+  await expect(page.getByRole('math')).toHaveAttribute('aria-label', `${a} ${plus ? '+' : '−'} ${b} = ${answer}`);
+  await page.getByRole('button', { name: '주스 건네기' }).click();
 }
 
 async function answerOneBingo(page: Page) {
@@ -40,7 +57,7 @@ test('juice mode: pouring then naming the total clears every order and saves one
   await startGame(page);
   for (let round = 0; round < 5; round++) {
     await expect(page.getByLabel('탐험 진행')).toHaveAttribute('value', String(round));
-    await serveOneJuice(page);
+    await serveOneJuice(page, round % 2 === 0);
   }
   await expect(page.getByRole('heading', { name: '주문을 모두 완성했어요!' })).toBeVisible();
   expect((await savedRecords(page))[0]).toMatchObject({ gameId: 'juice-math', category: 'numbers', score: 5, stars: 3 });
@@ -52,20 +69,22 @@ test('juice mode: pouring then naming the total clears every order and saves one
 
 test('juice mode: the answer options stay closed until the blender holds the right amount', async ({ page }) => {
   await startGame(page);
-  const { a, b, plus } = await readEquation(page);
+  const { a, b, plus } = await changeOrder(page);
   await expect(page.getByRole('group', { name: '답 고르기' })).toHaveCount(0);
   const button = page.getByRole('button', { name: plus ? /넣기$/ : /덜어내기$/ });
+  await page.getByRole('button', { name: /덜어내기$/ }).click();
+  await expect(page.getByRole('status')).toContainText('넣기를 눌러');
+  await expect(page.locator('.juice-fruits [role=listitem]')).toHaveCount(a);
   for (let step = 0; step < b - 1; step++) await button.click();
   await expect(page.getByRole('group', { name: '답 고르기' })).toHaveCount(0);
   await button.click();
   await expect(page.getByRole('group', { name: '답 고르기' })).toBeVisible();
-  // Easy level counts out loud, so the tally has to match the poured total.
   await expect(page.getByText(`지금 ${plus ? a + b : a - b}개`)).toBeVisible();
 });
 
 test('juice mode: a wrong total is refused, explained and still scoreable after the retry', async ({ page }) => {
   await startGame(page);
-  const { a, b, plus } = await readEquation(page);
+  const { a, b, plus } = await changeOrder(page);
   const answer = plus ? a + b : a - b;
   const button = page.getByRole('button', { name: plus ? /넣기$/ : /덜어내기$/ });
   for (let step = 0; step < b; step++) await button.click();
@@ -74,7 +93,7 @@ test('juice mode: a wrong total is refused, explained and still scoreable after 
   await expect(page.getByRole('status')).toContainText('하나씩 세어');
   await expect(page.getByRole('group', { name: '답 고르기' })).toBeVisible();
   await page.getByRole('button', { name: `답 ${answer}`, exact: true }).click();
-  // The round advanced, but a corrected answer earns no point.
+  await page.getByRole('button', { name: '주스 건네기' }).click();
   await expect(page.getByLabel('탐험 진행')).toHaveAttribute('value', '1');
 });
 
@@ -106,11 +125,22 @@ test('bingo mode: tapping the wrong number leaves the board untouched', async ({
 
 test('the hardest juice level hides the blender while the total is answered', async ({ page }) => {
   await startGame(page, '주스 만들기', '자신 있어요');
-  const { b, plus } = await readEquation(page);
+  const { b, plus } = await changeOrder(page);
   const button = page.getByRole('button', { name: plus ? /넣기$/ : /덜어내기$/ });
   for (let step = 0; step < b; step++) await button.click();
   await expect(page.getByText('윙~ 갈고 있어요!')).toBeVisible();
   await expect(page.getByRole('group', { name: '답 고르기' })).toBeVisible();
+});
+
+test('the order can be heard using the fruit and number clips', async ({ page }) => {
+  await startGame(page);
+  const fruit = await page.locator('.juice-pour-button img').getAttribute('src');
+  const id = fruit!.split('/').pop()!.replace('.svg', '');
+  const count = (await page.locator('.juice-request').innerText()).match(/(\d+)개/)![1];
+  const responses = ['word-' + id, 'number-' + count].map((clip) =>
+    page.waitForResponse((response) => response.url().endsWith('/ko-' + clip + '.mp3') && response.ok()));
+  await page.getByRole('button', { name: '과일 이름과 숫자 듣기' }).click();
+  await Promise.all(responses);
 });
 
 test('the catalog opens the juice shop and it fits a phone screen', async ({ page }) => {

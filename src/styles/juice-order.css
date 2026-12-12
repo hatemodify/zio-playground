@@ -1,0 +1,25 @@
+.juice-order .juice-ticket {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  word-break: keep-all;
+}
+.juice-request { color: #7d374e; font-size: clamp(17px, 4.8vw, 22px); font-weight: 900; }
+.juice-listen { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff0df; color: #86421d; }
+.juice-order .juice-blender { align-content: center; }
+.juice-order .juice-prompt { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 0 0 10px; color: #763d51; font-size: 16px; }
+.juice-prompt strong { padding: 3px 12px; background: #dff5eb; color: #236453; border-radius: 20px; }
+.juice-order .juice-pour-button span { font-size: 24px; font-weight: 900; }
+.juice-order .juice-pour-button:first-child { color: #235e51; background: #edfff6; border-color: #b5dfcb; box-shadow: 0 3px 0 #b5dfcb; }
+.juice-order .juice-pour-button:active:not(:disabled) { box-shadow: none; }
+.juice-order .juice-equation { margin-top: 0; }
+.juice-order .juice-equation strong { background: #dff5eb; color: #236453; }
+.juice-order .juice-feedback { color: #793749; }
+@media (max-width: 360px) {
+  .juice-order .juice-ticket { margin-inline: 8px; padding: 8px; gap: 6px; }
+  .juice-order .juice-ticket img { width: 42px; }
+  .juice-order .juice-fruits { grid-template-columns: repeat(5, minmax(0, 36px)); }
+  .juice-order .juice-equation { gap: 4px; font-size: 24px; }
+}
