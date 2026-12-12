@@ -46,11 +46,11 @@ function PieceShape({ piece }: { piece: Piece }) {
 }
 
 type Game = Omit<ReturnType<typeof openStage>, 'hand'> & {
-  index: number; lines: number; combo: number; total: number; hand: (Piece | null)[];
+  index: number; lines: number; combo: number; total: number; lastClearCount: number; hand: (Piece | null)[];
 };
 
 function setup(index: number): Game {
-  return { ...openStage(index), index, lines: 0, combo: 0, total: 0 };
+  return { ...openStage(index), index, lines: 0, combo: 0, total: 0, lastClearCount: 0 };
 }
 
 export default function BlockPopPage() {
@@ -118,7 +118,7 @@ export default function BlockPopPage() {
     const total = game.total + clear.count;
     const hand = game.hand.map((entry, i) => i === slot ? null : entry);
     const refill = hand.every((entry) => entry === null);
-    setGame({ ...game, board, lines, total, hand: refill ? dealPieces(board, game.size) : hand, combo: clear.count ? game.combo + 1 : 0 });
+    setGame({ ...game, board, lines, total, lastClearCount: clear.count, hand: refill ? dealPieces(board, game.size) : hand, combo: clear.count ? game.combo + 1 : 0 });
     setSelected(null);
     setHover(null);
     setMessage(null);
@@ -208,7 +208,7 @@ export default function BlockPopPage() {
     cellRefs.current[y * game.size + x]?.focus();
   }
 
-  const status = stageDone ? [burst && t.cleared(burst.clear.count, game.combo), game.index === LAST_LEARNING_STAGE ? t.allDone : t.stageDone].filter(Boolean).join(' ')
+  const status = stageDone ? `${t.cleared(game.lastClearCount, game.combo)} ${game.index === LAST_LEARNING_STAGE ? t.allDone : t.stageDone}`
     : outOfMoves ? t.stuck : message ? t.retry : burst ? t.cleared(burst.clear.count, game.combo)
       : game.lines === 0 && !popped.length ? t.guides[game.index] : active ? t.target : t.pick;
 
@@ -241,8 +241,7 @@ export default function BlockPopPage() {
                   onKeyDown={(event) => moveFocus(event, index)}
                   onPointerEnter={(event) => { if (event.pointerType === 'mouse' && !drag.current) setHover(index); }}
                   onClick={() => { if (selected !== null) drop(selected, index); }}>
-                  {displayed && <span aria-hidden="true">{TILE_MARK[displayed]}</span>}
-                  {!displayed && suggested === index && <span aria-hidden="true">✦</span>}
+                  <span aria-hidden="true">{displayed ? TILE_MARK[displayed] : suggested === index ? '✦' : null}</span>
                 </button>;
               })}
             </div>

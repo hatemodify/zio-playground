@@ -51,6 +51,7 @@
 }
 .bp-cell:focus-visible, .bp-piece:focus-visible, .bp-button:focus-visible { z-index: 2; outline: 3px solid #234d74; outline-offset: 2px; }
 .bp-cell[aria-disabled='true'] { cursor: default; }
+.bp-cell > span { pointer-events: none; }
 .bp-suggested {
   border: 2px dashed #a66418;
   background: #fff1b7;

@@ -15,9 +15,9 @@ test.describe('Sticker Book Shortcut', () => {
 
   test('should navigate to stickers page from home shortcut', async ({ page }) => {
     await page.goto('/');
-    await page.getByText('스티커북').click();
+    await page.getByRole('button', { name: /스티커북 모은 스티커를 확인해 보세요/ }).click();
     await expect(page).toHaveURL('/stickers');
-    await expect(page.getByText('스티커북')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '스티커북', exact: true })).toBeVisible();
   });
 
   test('should display new sticker themes', async ({ page }) => {
