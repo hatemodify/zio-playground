@@ -1,3 +1,4 @@
+import { stories, storyId } from '@/data/math-lessons';
 import { useJourney } from './journey-store';
 import { profileKey } from '@/lib/profiles';
 import { create, type StateCreator } from 'zustand';
@@ -20,11 +21,15 @@ const ProgressItemSchema = z.object({
 export const StoreSchema = z.object({
   items: z.record(z.string(), ProgressItemSchema),
   nickname: z.string(),
+  mathStories: z.array(z.string().refine((id) => stories.some((s) => storyId(s) === id)))
+    .max(stories.length).default([]).transform((ids) => [...new Set(ids)]),
 });
 
 interface ProgressState {
   items: Record<string, ProgressItem>;
   nickname: string;
+  mathStories: string[];
+  finishMathStory: (id: string) => void;
 
   // Actions
   completeTracingStage: (id: string, stage: 1 | 2 | 3) => void;
@@ -45,6 +50,7 @@ interface ProgressState {
 const initialState = {
   items: {} as Record<string, ProgressItem>,
   nickname: '',
+  mathStories: [] as string[],
 };
 
 export const useProgressStore = create<ProgressState>()(
@@ -102,7 +108,9 @@ export const useProgressStore = create<ProgressState>()(
 
       setNickname: (name) => set({ nickname: name }),
 
-      resetProgress: () => set({ items: {}, nickname: '' }),
+      finishMathStory: (id) => set((state) =>
+        state.mathStories.includes(id) ? state : { mathStories: [...state.mathStories, id] }),
+      resetProgress: () => set(initialState),
 
       initializeItem: (item) => {
         useJourney.getState().visit('lesson', item.id);

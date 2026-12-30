@@ -1,3 +1,4 @@
+import type { PictureId } from './picture-content';
 import type { LearningCategory } from '@/types/learning';
 
 export interface NumberItem {
@@ -6,7 +7,7 @@ export interface NumberItem {
   character: string;
   koreanName: string;   // native Korean count word (하나, 열둘, 스물다섯 ...)
   englishName: string;
-  object: string;
+  object: PictureId;
   objectLabel: string;
   category: LearningCategory;
 }
@@ -27,16 +28,16 @@ const ENGLISH_TENS = ['', 'Ten', 'Twenty', 'Thirty', 'Forty', 'Fifty'];
 /** Objects the child counts. Cycles, so every number gets one to count. */
 const COUNTING_OBJECTS = [
   { object: 'apple', objectLabel: '사과' },
-  { object: 'cherry', objectLabel: '체리' },
+  { object: 'strawberry', objectLabel: '딸기' },
   { object: 'star', objectLabel: '별' },
-  { object: 'flower', objectLabel: '꽃' },
+  { object: 'sunflower', objectLabel: '해바라기' },
   { object: 'butterfly', objectLabel: '나비' },
   { object: 'fish', objectLabel: '물고기' },
   { object: 'balloon', objectLabel: '풍선' },
-  { object: 'candy', objectLabel: '사탕' },
+  { object: 'cookie', objectLabel: '쿠키' },
   { object: 'cloud', objectLabel: '구름' },
-  { object: 'heart', objectLabel: '하트' },
-];
+  { object: 'red-heart', objectLabel: '하트' },
+] as const;
 
 /** Native Korean counting word — what a child says when counting objects. */
 export function toNativeKoreanName(n: number): string {

@@ -5,6 +5,8 @@
 
 /* Per-feature stylesheets, one file per game family so they can grow independently. */
 @import "./styles/journey.css";
+@import "./styles/lessons.css";
+@import "./styles/math-lessons.css";
 @import "./styles/maze.css";
 @import "./styles/shapes.css";
 @import "./styles/numbers-games.css";

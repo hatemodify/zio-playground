@@ -6,7 +6,10 @@ import SpeakButton from '@/components/ui/SpeakButton';
 import { getNumberByValue, NUMBERS_MAX } from '@/data';
 import { useSettingsStore } from '@/stores/settings-store';
 import { voiceId } from '@/data/voice-lines';
-import { cn } from '@/lib/cn';
+import { useVoice } from '@/hooks/use-voice';
+import type { NumberItem } from '@/data/numbers';
+import { pictureEnglishName } from '@/data/picture-content';
+import Picture from '@/components/games/Picture';
 
 /** A ten-frame holds two rows of five, so "10" becomes a shape the eye can read at a glance. */
 const FRAME_SIZE = 10;
@@ -14,7 +17,7 @@ const FRAME_SIZE = 10;
 export default function NumberLearnPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const language = useSettingsStore(s => s.language);
+  const language = useSettingsStore((s) => s.language);
 
   const numId = Number(id);
   const item = useMemo(() => getNumberByValue(numId), [numId]);
@@ -42,8 +45,9 @@ export default function NumberLearnPage() {
   }
 
   return (
-    <div className="flex flex-col gap-2 pb-4 flex-1 h-full justify-center">
+    <div className="lesson-detail">
       <LearningScreen
+        key={item.id}
         id={item.id}
         character={item.character}
         category="numbers"
@@ -64,121 +68,119 @@ export default function NumberLearnPage() {
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1.5 text-lg font-medium text-text-medium">
                 {item.koreanName}
-                <SpeakButton clip={voiceId.number('ko', item.number)} label={`${item.koreanName} 듣기`} size="sm" />
+                <SpeakButton
+                  clip={voiceId.number('ko', item.number)}
+                  label={`${item.koreanName} 듣기`}
+                  size="sm"
+                />
               </span>
               <span className="text-text-light">/</span>
               <span className="flex items-center gap-1.5 text-lg font-medium text-text-medium">
                 {item.englishName}
-                <SpeakButton clip={voiceId.number('en', item.number)} label={`${item.englishName} 듣기`} size="sm" />
+                <SpeakButton
+                  clip={voiceId.number('en', item.number)}
+                  label={`${item.englishName} 듣기`}
+                  size="sm"
+                />
               </span>
             </div>
           </div>
         }
-        bottomContent={
-          <CountingInteraction
-            count={item.number}
-            objectLabel={item.objectLabel}
-          />
-        }
+        bottomContent={<CountingInteraction item={item} />}
       />
     </div>
   );
 }
 
-/* Counting Interaction - Touch objects one by one, laid out in ten-frames */
-interface CountingProps {
-  count: number;
-  objectLabel: string;
-  onComplete?: () => void;
-}
-
-function CountingInteraction({ count, objectLabel, onComplete }: CountingProps) {
-  const [touched, setTouched] = useState<boolean[]>(Array(count).fill(false));
-  const touchedCount = touched.filter(Boolean).length;
+function CountingInteraction({ item }: { item: NumberItem }) {
+  const { number: count, object, objectLabel } = item;
+  const language = useSettingsStore((s) => s.language);
+  const en = language === 'en';
+  const { speak, stop } = useVoice();
+  const [touched, setTouched] = useState<number[]>([]);
   const frames = Math.ceil(count / FRAME_SIZE);
   const tens = Math.floor(count / FRAME_SIZE);
   const ones = count % FRAME_SIZE;
+  const label = en ? pictureEnglishName(object) : objectLabel;
 
-  const handleTouch = useCallback((index: number) => {
-    if (touched[index]) return;
-    const newTouched = [...touched];
-    newTouched[index] = true;
-    setTouched(newTouched);
-
-    const newCount = newTouched.filter(Boolean).length;
-    if (newCount === count) {
-      onComplete?.();
-    }
-  }, [touched, count, onComplete]);
+  function countOne(index: number) {
+    if (touched.includes(index)) return;
+    setTouched([...touched, index]);
+    void speak(voiceId.number(language, touched.length + 1));
+  }
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl bg-bg-soft p-4">
-      <span className="text-sm font-medium text-text-medium">
-        {objectLabel}을(를) 하나씩 터치해 보세요!
-      </span>
-      <div className="flex flex-wrap items-start justify-center gap-3" data-ten-frames={frames}>
+    <section className="counting-panel" data-i18n-ignore>
+      <h2>
+        {touched.length === count
+          ? en
+            ? `You counted ${count}!`
+            : `모두 세었어요! ${item.koreanName}!`
+          : en
+            ? 'Tap each picture to count.'
+            : `${objectLabel}, 하나씩 눌러 세어 봐요.`}
+      </h2>
+      <div data-ten-frames={frames}>
         {Array.from({ length: frames }, (_, frame) => {
           const start = frame * FRAME_SIZE;
           const size = Math.min(FRAME_SIZE, count - start);
           const full = size === FRAME_SIZE;
-          const frameDone = touched.slice(start, start + size).every(Boolean);
           return (
             <div
               key={frame}
-              className={cn(
-                'relative grid grid-cols-5 gap-1.5 rounded-xl border-2 p-1.5 transition-colors',
-                full ? 'border-numbers/40' : 'border-dashed border-numbers/25',
-                frameDone && 'border-success/60 bg-success/5',
-              )}
               role="group"
-              aria-label={full ? `10개 묶음 ${frame + 1}` : `낱개 ${size}개`}
+              aria-label={
+                full
+                  ? en
+                    ? `Ten-frame ${frame + 1}`
+                    : `10개 묶음 ${frame + 1}`
+                  : en
+                    ? `Ones: ${size}`
+                    : `낱개 ${size}개`
+              }
             >
-              {full && (
-                <span className={cn(
-                  'absolute -top-2.5 left-2 rounded-full px-1.5 text-[11px] font-bold leading-4 text-white',
-                  frameDone ? 'bg-success' : 'bg-numbers',
-                )}>10</span>
-              )}
-              {Array.from({ length: size }, (_, k) => {
+              {Array.from({ length: FRAME_SIZE }, (_, k) => {
                 const i = start + k;
+                if (k >= size) return <span key={i} aria-hidden="true" />;
+                const order = touched.indexOf(i) + 1;
                 return (
-                  <motion.button
+                  <button
                     key={i}
-                    className={cn(
-                      'flex items-center justify-center rounded-full text-2xl',
-                      'touch-manipulation select-none transition-colors',
-                      // Past 20 objects a full-size grid no longer fits a phone screen.
-                      count > 20 ? 'h-9 w-9' : 'h-12 w-12',
-                      touched[i]
-                        ? 'bg-success/20 text-success'
-                        : 'bg-numbers/15 text-numbers',
-                    )}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={() => handleTouch(i)}
-                    aria-label={`${objectLabel} ${i + 1}`}
+                    disabled={!!order}
+                    aria-pressed={!!order}
+                    onClick={() => countOne(i)}
+                    aria-label={`${label} ${i + 1}`}
                   >
-                    {touched[i] ? (
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    ) : (
-                      <span className="text-lg font-bold">{i + 1}</span>
-                    )}
-                  </motion.button>
+                    <Picture id={object} />
+                    {order > 0 && <b>{order}</b>}
+                  </button>
                 );
               })}
             </div>
           );
         })}
       </div>
-      {count > FRAME_SIZE && (
-        <span className="text-sm font-semibold text-numbers">
-          10개 묶음 {tens}개{ones > 0 ? ` + 낱개 ${ones}개` : ''} = {count}
-        </span>
+      {count >= FRAME_SIZE && (
+        <p>
+          {en
+            ? `${tens} × 10${ones ? ' + ' + ones : ''} = ${count}`
+            : `10개 묶음 ${tens}개${ones ? ' + 낱개 ' + ones + '개' : ''} = ${count}`}
+        </p>
       )}
-      <span className="font-display text-xl font-bold text-text-dark">
-        {touchedCount} / {count}
-      </span>
-    </div>
+      <div className="count-actions">
+        <strong role="status">
+          {touched.length} / {count}
+        </strong>
+        <button
+          disabled={!touched.length}
+          onClick={() => {
+            stop();
+            setTouched([]);
+          }}
+        >
+          ↻ {en ? 'Count again' : '다시 세기'}
+        </button>
+      </div>
+    </section>
   );
 }

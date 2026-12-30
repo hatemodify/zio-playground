@@ -1,3 +1,4 @@
+import { stories, storyId, storyText, narration, equationText } from './math-lessons.ts';
 import { HANGUL_CONSONANTS, HANGUL_VOWELS, HANGUL_SYLLABLES } from './hangul.ts';
 import { ENGLISH_DATA } from './english.ts';
 import { NUMBERS_DATA } from './numbers.ts';
@@ -25,8 +26,9 @@ export const voiceId = {
   hangul: (character: string) => `ko-char-${hex(character)}`,
   /** An uppercase English letter. */
   letter: (letter: string) => `en-letter-${letter.toUpperCase()}`,
-  /** A number 1–50, in Korean (native: 하나, 둘…) or English. */
+  /** A number 0–50, in Korean (native: 하나, 둘…) or English. */
   number: (lang: VoiceLang, value: number) => `${lang}-number-${value}`,
+  math: (lang: VoiceLang, key: string) => `${lang}-math-${key}`,
   /** The name of a picture we ship, in either language. */
   word: (lang: VoiceLang, pictureId: string) => `${lang}-word-${pictureId}`,
   /** A basic shape by its slug (circle, triangle…). */
@@ -100,6 +102,23 @@ export function buildVoiceLines(): VoiceLine[] {
   for (const [key, text] of Object.entries(VOICE_PHRASES)) lines.push({ id: voiceId.phrase(key), lang: 'ko', text });
   for (let hour = 1; hour <= 12; hour++) lines.push({ id: voiceId.clockHour(hour), lang: 'ko', text: `${CLOCK_HOUR_WORDS[hour]} 시` });
   for (let minute = 5; minute < 60; minute += 5) lines.push({ id: voiceId.clockMinute(minute), lang: 'ko', text: `${clockMinuteWord(minute)} 분` });
+  for (const lang of ['ko', 'en'] as const) {
+    lines.push({ id: voiceId.number(lang, 0), lang, text: lang === 'ko' ? '영' : 'Zero' });
+    for (const [key, text] of Object.entries(narration)) {
+      lines.push({ id: voiceId.math(lang,key), lang, text: text[lang === 'ko' ? 0 : 1] });
+    }
+    for (const story of stories) {
+      const { start, change } = story;
+      const words = {
+        ...storyText(story, lang === 'en', true),
+        equation: equationText(start,change, lang === 'en'),
+        inverse: equationText(start+change,-change, lang === 'en'),
+      };
+      for (const part of ['first', 'action','equation','inverse'] as const) {
+        lines.push({ id: voiceId.math(lang,storyId(story) + '-' + part), lang, text: words[part] });
+      }
+    }
+  }
   return lines;
 }
 

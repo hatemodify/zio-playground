@@ -128,7 +128,12 @@ test.describe('phone', () => {
     await touch(true, tile.x + tile.width / 2);
     await touch(false, tile.x + tile.width / 2 + 72);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    // Move the horizontal strip as a child would. The ocean is off-screen on phones.
+    await button(page, '다음 배경').tap();
+    await button(page, '다음 배경').tap();
+    await expect(button(page, '바닷속')).toBeInViewport({ ratio: 0.9 });
     await button(page, '바닷속').tap();
+    await expect(button(page, '바닷속')).toHaveAttribute('aria-pressed', 'true');
     const scene = await saved(page);
     expect(scene.theme).toBe('ocean');
     expect(scene.stickers[0].x).toBeGreaterThan(65);

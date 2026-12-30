@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, type ReactNode, type ErrorInfo } from 'react';
+import { Component, useEffect, useLayoutEffect, useRef, type ReactNode, type ErrorInfo } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import TopBar from './TopBar';
 import BottomNav from './BottomNav';
@@ -55,6 +55,11 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 export default function AppLayout() {
   useSession();
   const { pathname } = useLocation();
+  const main = useRef<HTMLElement>(null);
+  // The tab shell stays mounted. A jump deep into a long list must not hide the next lesson.
+  useLayoutEffect(() => {
+    if (/^\/(numbers|english|hangul)(\/|$)/.test(pathname)) main.current?.scrollTo(0, 0);
+  }, [pathname]);
   const gameId = pathname.match(/^\/games\/([^/]+)\/?$/)?.[1];
   const scene = gameId ? playScene(gameId) : undefined;
   const isLandscape = useLandscapeTablet();
@@ -99,7 +104,7 @@ export default function AppLayout() {
     >
       {!isLandscape && <TopBar showBack={showBack} />}
       {isLandscape && <BottomNav landscape />}
-      <main data-game={scene ? gameId : undefined} style={scene?.style} className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+      <main ref={main} data-game={scene ? gameId : undefined} style={scene?.style} className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         {isLandscape && <TopBar compact showBack={showBack} />}
         <ErrorBoundary key={pathname}>
           <Outlet />

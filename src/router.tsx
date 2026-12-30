@@ -41,6 +41,7 @@ export const router = createBrowserRouter([
         path: '/numbers',
         element: lazyPage(() => import('./pages/NumbersListPage')),
       },
+      { path: '/numbers/math', element: lazyPage(() => import('./pages/MathLessonPage')) },
       {
         path: '/numbers/:id',
         element: lazyPage(() => import('./pages/NumberLearnPage')),

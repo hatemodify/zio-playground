@@ -1,0 +1,159 @@
+main:has(.math-class) { background: linear-gradient(#efeaff, #fff9eb 380px); }
+.math-class {
+  color: #37345d;
+  width: min(100%, 760px);
+  margin-inline: auto;
+  padding: 12px clamp(10px, 3vw, 24px) 26px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  --math-title: 'Jua', var(--font-sans);
+}
+.math-class :is(button:enabled,a) { cursor: pointer; touch-action: manipulation; }
+.math-class :is(button:enabled,a):active { transform: translateY(2px); }
+.math-class header, .math-trail, .math-story, .bunny-row, .math-choices, .number-path {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.math-class h1 { font: 400 clamp(25px,4vw,34px)/1.2 var(--math-title); }
+.math-class header a, .math-paths button, .math-trail button {
+  padding: 7px 12px;
+  font-weight: 800;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 3px #4837691a;
+  align-content: center;
+  min-height: 42px;
+}
+.math-class header a { font-size: 14px; }
+.math-paths { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-top: 14px; }
+.math-paths button { min-height: 50px; padding-inline: 3px; font-size: clamp(14px,2.5vw,17px); }
+.math-paths b { display: inline-block; border-radius: 50%; width: 23px; background: #f1eaff; color: #6842a3; }
+.math-paths [aria-pressed=true] { background: #7251b9; color: #fff; box-shadow: 0 4px #543990; }
+.math-trail { padding: 12px 4px 10px; color: #695587; font-size: 15px; }
+.math-trail button { min-width: 42px; border-radius: 50%; margin-left: 9px; }
+.math-trail button[aria-current] { background: #ffd872; color: #673f10; box-shadow: 0 3px #ecac59; }
+.math-lesson { background: #fff; border-radius: 30px; box-shadow: 0 6px #4a35601a,0 12px 26px #69463610; padding: 6px; }
+.math-story { padding: 12px clamp(10px, 3vw, 24px) 16px; }
+.math-story button { flex-shrink: 0; }
+.math-story p { color: #745593; font-size: clamp(16px, 3vw, 20px); font-weight: 750; }
+.math-story h2 { font: 400 clamp(21px, 4vw, 28px)/1.25 var(--math-title); margin-top: 4px; }
+.snack-picnic {
+  border-radius: 24px;
+  padding: 9px 10px 22px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: url('/assets/toys/items/grove.webp') left 40% / 23% auto no-repeat,
+              url('/assets/toys/items/cottage.webp') right 36% / 21% auto no-repeat,
+              linear-gradient(#bdeafa, #edfbfd 45%, #b0e695 45%, #e1f8b5);
+}
+.snack-picnic::before {
+  content: '';
+  z-index: -1;
+  position: absolute;
+  inset: 56% -12% 0;
+  transform: perspective(200px) rotateX(20deg);
+  border: 4px solid white;
+  border-radius: 32px;
+  background: repeating-linear-gradient(90deg,#ff888759 0 16px,transparent 16px 32px),
+              repeating-linear-gradient(#ff888759 0 15px,#fff 15px 30px), #fff;
+}
+.bunny-row { min-height: 88px; gap: clamp(4px, 1.4vw, 12px); justify-content: center; margin: 0 auto 6px; }
+.bunny-guide { width: clamp(56px,17vw,100px); height: auto; filter: drop-shadow(0 6px 4px #573d361f); }
+.bunny-bubble,.math-count {
+  font: 400 clamp(17px,3vw,22px)/1.2 var(--math-title);
+  padding: 9px 14px;
+  background: white;
+  border-radius: 18px 18px 18px 5px;
+  box-shadow: 0 4px #57527d1a;
+  text-align: center;
+}
+.math-count { background: #493e76; color: #fff; border-radius: 18px; white-space: nowrap; }
+.snack-reserve { display: flex; gap: 4px; }
+.snack-reserve button {
+  width: clamp(43px, 12vw, 68px); aspect-ratio: 1;
+  border-radius: 32%; background: #fff4bb; border: 3px solid #ffb641; padding: 3px; box-shadow: 0 4px #d98632;
+}
+.snack-reserve button:disabled { opacity: .3; box-shadow: none; border-style: dashed; }
+.snack-frame {
+  width: min(100%, 458px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: clamp(4px,1vw,8px);
+  background: #ffdfab;
+  padding: clamp(8px,1.7vw,14px);
+  border: 3px solid #fff1cd;
+  border-radius: 24px;
+  box-shadow: 0 7px #c58453,0 12px 9px #633b482d;
+}
+.snack-frame button {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 27%;
+  padding: 7%;
+  background: #f2c88e;
+  box-shadow: inset 0 3px #99532426;
+  opacity: 1;
+}
+.snack-frame button:has(span) { background: #fffbf4; }
+.snack-frame button[data-added=true] { background: #ccfbdb; }
+.snack-frame button[data-counted=true] { background: #d9f2fe; }
+.snack-frame button[data-suggest=true] { outline: 3px solid #fc9b29; }
+.snack-frame span { display: block; width: 100%; height: 100%; }
+.snack-frame img,.snack-reserve img { width: 100%; height: 100%; }
+.snack-frame [data-removed=true] span { opacity: .22; }
+.snack-frame [data-removed=true]::after {
+  content:''; position: absolute; height: 4px; background: #bf5473;
+  inset: 47% 5% auto; transform: rotate(-45deg); border-radius: 4px;
+}
+.snack-frame b, .counting-panel button b {
+  position: absolute; right: -3px; top: -4px; color: white; border-radius: 50%; background: #11736b;
+  width: 25px; line-height: 25px; box-shadow: 0 2px white; font-size: 16px;
+}
+.math-response { text-align: center; padding: 12px 6px 0; }
+.math-response p { font-weight: 700; font-size: 16px; color: #555075; padding: 6px 0; }
+.math-response [role=alert] { color: #a5442d; }
+.math-choices { max-width: 450px; margin: 4px auto 9px; gap: 12px; justify-content: center; }
+.math-choices > * {
+  flex: 1;
+  border-radius: 18px;
+  font: 400 clamp(18px,3vw,23px)/1.1 var(--math-title);
+  padding: 10px 4px;
+  background: #ece6fe;
+  color: #4b388d;
+  box-shadow: 0 4px #c6b4ec;
+  min-height: 52px;
+  align-content: center;
+}
+.math-choices .math-next { background: #167d70; color: white; box-shadow: 0 4px #125a54; }
+.math-answers { max-width: 340px; }
+.math-answers button { font-size: 32px; }
+.math-restart { font-weight: 700; font-size: 14px; min-height: 44px; color: #665f81; }
+.math-equation { font: 400 32px/1.15 var(--math-title); color: #524a81; }
+.math-equation b { display: inline-block; padding-inline: 4px; font-weight: inherit; }
+.math-equation b:first-child { color: #9b5315; }
+.math-equation b:last-child { color: #117367; }
+.number-path { max-width: 430px; margin: 10px auto 16px; gap: 0; }
+.number-path span {
+  position: relative; background: #f5f1fa; color: #746592;
+  font-weight: 700; font-size: clamp(13px, 3vw, 18px);
+  width: min(6vw,32px); aspect-ratio: 1; border-radius: 50%; align-content: center;
+}
+.number-path [data-start=true] { background: #ffda7e; color: #71380a; }
+.number-path [data-end=true] { background: #15796f; color: #fff; }
+.number-path i { position: absolute; right: 100%; color: #147769; font-style: normal; z-index: 1; }
+@media(max-width: 565px) {
+  .math-paths { gap: 5px; }
+  .math-paths b { display: block; margin: 0 auto 3px; font-size: 13px; }
+  .math-paths button { font-size: 13px; }
+  .math-count { padding: 7px 9px; }
+  .bunny-row { min-height: 72px; }
+  .math-story { padding-block: 10px; }
+  .math-response p { font-size: 14px; }
+}
+@media(max-width: 358px) {
+  .math-count { font-size: 14px; padding-inline: 6px; }
+  .bunny-guide { width: 43px; }
+  .snack-reserve { gap: 2px; }
+  .snack-picnic { padding-inline: 5px; }
+}

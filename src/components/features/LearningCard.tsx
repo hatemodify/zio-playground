@@ -8,6 +8,7 @@ import { translateKorean } from '@/i18n/dom-translator';
 interface LearningCardProps {
   character: string;
   label?: string;
+  example?: string;
   illustration?: React.ReactNode;
   completed?: boolean;
   category: LearningCategory;
@@ -48,6 +49,7 @@ const categoryColorConfig: Record<LearningCategory, { bg: string; text: string; 
 function LearningCard({
   character,
   label,
+  example,
   illustration,
   completed = false,
   category,
@@ -89,12 +91,12 @@ function LearningCard({
 
       {/* Character */}
       <span data-i18n-ignore={category === 'hangul' ? true : undefined} className={cn(categoryFontConfig[category], colors.text)}>
-        {character}
+        {character}{example && <small>{label}</small>}
       </span>
 
       {/* Illustration */}
       {illustration && (
-        <div className="flex h-12 w-12 items-center justify-center">
+        <div className="lesson-picture flex h-12 w-12 items-center justify-center">
           {illustration}
         </div>
       )}
@@ -102,7 +104,7 @@ function LearningCard({
       {/* Label */}
       {label && (
         <span data-i18n-ignore={category === 'hangul' ? true : undefined} className="text-sm font-medium text-text-medium line-clamp-1">
-          {label}
+          {example ?? label}
         </span>
       )}
     </motion.button>

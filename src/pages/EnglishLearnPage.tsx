@@ -1,8 +1,11 @@
+import { useVoice } from '@/hooks/use-voice';
+import { useSettingsStore } from '@/stores/settings-store';
+import type { EnglishItem } from '@/data/english';
 import Picture from '@/components/games/Picture';
 import SpeakButton from '@/components/ui/SpeakButton';
-import { hasPicture, pictureName } from '@/data/picture-content';
+import { hasPicture, pictureName, shuffled } from '@/data/picture-content';
 import { lessonClip, voiceId } from '@/data/voice-lines';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import LearningScreen from '@/components/features/LearningScreen';
@@ -47,12 +50,17 @@ export default function EnglishLearnPage() {
   }
 
   return (
-    <div className="flex flex-col gap-2 pb-4 flex-1 h-full justify-center">
+    <div className="lesson-detail">
       <LearningScreen
+        key={item.id}
         id={item.id}
         character={item.uppercase}
         category="english"
-        reading={picture ? [voiceId.letter(item.uppercase), lessonClip('en', picture, item.word)] : voiceId.letter(item.uppercase)}
+        reading={
+          picture
+            ? [voiceId.letter(item.uppercase), lessonClip('en', picture, item.word)]
+            : voiceId.letter(item.uppercase)
+        }
         onNext={currentIndex < ENGLISH_DATA.length - 1 ? handleNext : undefined}
         onPrev={currentIndex > 0 ? handlePrev : undefined}
         topContent={
@@ -67,26 +75,81 @@ export default function EnglishLearnPage() {
               <span className="font-display text-[100px] font-extrabold leading-none text-english">
                 {item.uppercase}
               </span>
-              <span className="font-display text-[60px] font-bold leading-none text-english/60">
+              <span className="font-display text-[60px] font-bold leading-none text-english/85">
                 {item.lowercase}
               </span>
             </motion.div>
             <SpeakButton clip={voiceId.letter(item.uppercase)} label={`${item.uppercase} 듣기`} size="sm" />
           </div>
         }
-        bottomContent={
-          <div className="flex w-full items-center gap-4 rounded-2xl bg-bg-soft p-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-english/15 text-2xl font-bold text-english">
-              {picture ? <Picture id={picture} label={pictureName(picture)} className="h-14 w-14" /> : item.uppercase}
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col text-left">
-              <span className="font-display text-lg font-bold text-text-dark">{item.word}</span>
-              <span className="text-sm text-text-medium">{item.wordKorean}</span>
-            </div>
-            {picture && <SpeakButton clip={lessonClip('en', picture, item.word)} label={`${item.word} 듣기`} />}
-          </div>
-        }
+        bottomContent={<LetterPair item={item} />}
       />
     </div>
+  );
+}
+
+function LetterPair({ item }: { item: EnglishItem }) {
+  const { uppercase, lowercase, word, wordImage } = item;
+  const picture = hasPicture(wordImage) ? wordImage : null;
+  const en = useSettingsStore((s) => s.language === 'en');
+  const { speak } = useVoice();
+  const [choice, setChoice] = useState('');
+  const [options] = useState(() =>
+    shuffled([
+      lowercase,
+      ...shuffled(ENGLISH_DATA.filter((l) => l.id !== item.id))
+        .slice(0, 2)
+        .map((l) => l.lowercase),
+    ]),
+  );
+  const correct = choice === lowercase;
+  const wordClip = picture && lessonClip('en', picture, word);
+
+  function choose(letter: string) {
+    setChoice(letter);
+    const clip = voiceId.letter(uppercase);
+    void speak(letter === lowercase && wordClip ? [clip, wordClip] : clip);
+  }
+
+  return (
+    <section className="letter-pair" data-i18n-ignore>
+      <div className="word-sample flex w-full items-center gap-4 rounded-2xl bg-bg-soft p-4">
+        {picture && <Picture id={picture} label={en ? word : pictureName(picture)} className="h-16 w-16" />}
+        <div className="flex min-w-0 flex-1 flex-col text-left">
+          <span className="font-display text-xl font-bold text-text-dark">
+            <strong className="text-english">{correct ? lowercase : uppercase}</strong>
+            {word.slice(1)}
+          </span>
+          <span className="text-sm text-text-medium">{item.wordKorean}</span>
+        </div>
+        {wordClip && <SpeakButton clip={wordClip} label={en ? 'Hear ' + word : word + ' 듣기'} />}
+      </div>
+      <h2 role="status">
+        {correct
+          ? en
+            ? `${uppercase} and ${lowercase} are the same letter!`
+            : `${uppercase}와 ${lowercase}, 같은 글자예요!`
+          : choice
+            ? en
+              ? `Look at ${uppercase} and ${lowercase} above. Try again.`
+              : `위에 있는 ${uppercase}와 ${lowercase}를 보고 다시 찾아봐요.`
+            : en
+              ? `Which is the lowercase ${uppercase}?`
+              : `${uppercase}의 소문자를 찾아봐요.`}
+      </h2>
+      <div role="group" aria-label={en ? 'Lowercase letters' : '소문자 고르기'}>
+        {options.map((letter) => (
+          <button
+            key={letter}
+            aria-pressed={letter === choice}
+            data-correct={correct}
+            disabled={correct && letter !== choice}
+            onClick={() => choose(letter)}
+          >
+            {letter}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
