@@ -4,7 +4,6 @@ const menus = new Set(['/', '/numbers', '/hangul', '/english', '/games', '/shape
 export function registerUpdates() {
   if (!('serviceWorker' in navigator)) return;
   const workers = navigator.serviceWorker;
-  const wasControlled = !!workers.controller;
   let pending = false;
 
   function refreshMenu() {
@@ -18,10 +17,14 @@ export function registerUpdates() {
     if (navigator.onLine) workers.controller?.postMessage('CACHE_LESSON_MEDIA');
   }
 
-  workers.addEventListener('controllerchange', () => {
-    pending = wasControlled;
-    cacheMedia();
+  workers.addEventListener('message', (event) => {
+    if (event.source !== workers.controller || event.data !== 'NEW_LESSON_APP') return;
+    pending = true;
     refreshMenu();
+  });
+  workers.addEventListener('controllerchange', () => {
+    workers.controller?.postMessage({ type: 'CHECK_LESSON_APP', entry: import.meta.url });
+    cacheMedia();
   });
   window.addEventListener('online', cacheMedia);
   document.addEventListener('visibilitychange', () => {

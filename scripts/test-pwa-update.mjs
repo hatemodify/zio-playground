@@ -17,6 +17,7 @@ self.addEventListener('fetch', event => {
 let old = true;
 let failAudio = true;
 let audioAttempts = 0;
+let workerRevision = 0;
 const server = await preview({
   configFile: false,
   preview: { host: '127.0.0.1', port: 0, open: false },
@@ -27,7 +28,7 @@ const server = await preview({
         server.middlewares.use((req, res, next) => {
           if (req.url === '/sw.js') {
             res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' });
-            res.end(old ? oldWorker : worker);
+            res.end(old ? oldWorker : worker + '\n// revision ' + workerRevision);
           } else if (old) {
             res.writeHead(200, { 'Content-Type': 'text/html;charset=UTF-8' });
             res.end(previous);
@@ -82,6 +83,19 @@ try {
       { timeout: 20000 },
     )
     .toBe(true);
+  // The browser can recheck the worker during a navigation. A worker-only
+  // change must not reload an already up-to-date menu.
+  workerRevision++;
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    const changed = new Promise((resolve) =>
+      navigator.serviceWorker.addEventListener('controllerchange', () => resolve(true), { once: true }),
+    );
+    await registration.update();
+    await changed;
+  });
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+  await expect(page.locator('.math-cover')).toContainText('1/12');
   await context.setOffline(true);
   await page.goto('/numbers/math');
   await expect(page.locator('.math-story')).toContainText('쿠키');

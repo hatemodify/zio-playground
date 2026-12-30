@@ -12,6 +12,7 @@ declare const self: ServiceWorkerGlobalScope;
 const files = new PrecacheController();
 files.addToCacheList(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
+let replacingShell = false;
 
 async function cacheMissing(group: 'app' | 'media') {
   const cache = await caches.open(files.strategy.cacheName);
@@ -20,6 +21,12 @@ async function cacheMissing(group: 'app' | 'media') {
     const kind = /\.(?:html|js|css)$/.test(url) ? 'app' : 'media';
     return kind === group && !saved.has(key);
   });
+
+  if (group === 'app') {
+    // Some browsers check for another worker while navigating. An install
+    // with the same HTML must not start that navigation again.
+    replacingShell = !!self.registration.active && queue.some(([url]) => url.endsWith('/index.html'));
+  }
 
   async function download() {
     for (let entry = queue.pop(); entry; entry = queue.pop()) {
@@ -48,6 +55,8 @@ self.addEventListener('activate', (event) => {
     (async () => {
       await cleanup;
       await self.clients.claim();
+      if (!replacingShell) return;
+      replacingShell = false;
       // Old builds have no controllerchange listener. Only navigate a tab that
       // explicitly requested the upgrade. Never interrupt play or unsaved art.
       for (const tab of await self.clients.matchAll({ type: 'window' })) {
@@ -63,6 +72,14 @@ self.addEventListener('activate', (event) => {
 
 let warming: Promise<void> | undefined;
 self.addEventListener('message', (event) => {
+  if (event.data?.type === 'CHECK_LESSON_APP') {
+    const entry = event.data.entry;
+    // A new worker may serve exactly the same JS as the running document.
+    if (typeof entry === 'string' && !files.getCacheKeyForURL(entry)) {
+      event.source?.postMessage('NEW_LESSON_APP');
+    }
+    return;
+  }
   if (event.data !== 'CACHE_LESSON_MEDIA' || !self.navigator.onLine) return;
   warming ??= cacheMissing('media').finally(() => {
     warming = undefined;
