@@ -9,7 +9,10 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      injectRegister: false,
       includeAssets: ['assets/audio/*.mp3', 'icons/*.svg', 'assets/kenney/**/*.png', 'assets/illustrations/*.svg', 'assets/toys/**/*.webp', 'assets/toys/**/*.png', 'assets/toys/**/*.txt', 'assets/toys/font/*.woff2', 'assets/twemoji/*.svg', 'assets/twemoji/CREDITS.md', 'assets/twemoji/LICENSE-GRAPHICS'],
       manifest: {
         name: '키즈에듀 - 유아 학습',
@@ -33,42 +36,9 @@ export default defineConfig({
           },
         ],
       },
-      workbox: {
+      injectManifest: {
         globIgnores: ['**/mediapipe/**'],
-        runtimeCaching: [
-          {
-            urlPattern: /\/mediapipe\//,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'mediapipe-model-runtime',
-              expiration: { maxEntries: 8, maxAgeSeconds: 30 * 24 * 60 * 60 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'images',
-              expiration: { maxEntries: 100, maxAgeSeconds: 30 * 24 * 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\.(?:woff2?|ttf|otf|eot)$/,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'fonts',
-              expiration: { maxEntries: 20, maxAgeSeconds: 365 * 24 * 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\.(?:js|css)$/,
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'static-resources',
-            },
-          },
-        ],
+        rollupFormat: 'iife',
       },
     }),
   ],
