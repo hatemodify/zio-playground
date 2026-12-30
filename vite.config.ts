@@ -10,7 +10,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/*.svg', 'assets/kenney/**/*.png', 'assets/illustrations/*.svg', 'assets/illustrations/play-scenes/*.jpg', 'assets/twemoji/*.svg', 'assets/twemoji/CREDITS.md', 'assets/twemoji/LICENSE-GRAPHICS'],
+      includeAssets: ['assets/audio/*.mp3', 'icons/*.svg', 'assets/kenney/**/*.png', 'assets/illustrations/*.svg', 'assets/toys/**/*.webp', 'assets/toys/**/*.png', 'assets/toys/**/*.txt', 'assets/toys/font/*.woff2', 'assets/twemoji/*.svg', 'assets/twemoji/CREDITS.md', 'assets/twemoji/LICENSE-GRAPHICS'],
       manifest: {
         name: '키즈에듀 - 유아 학습',
         short_name: '키즈에듀',
@@ -51,17 +51,6 @@ export default defineConfig({
             options: {
               cacheName: 'images',
               expiration: { maxEntries: 100, maxAgeSeconds: 30 * 24 * 60 * 60 },
-            },
-          },
-          {
-            // 640 voice clips (~2.6 MB) are too many to precache up front; each one
-            // is kept once it has been heard, so a tablet offline still talks.
-            urlPattern: /\/assets\/audio\/.*\.mp3$/,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'voice-clips',
-              expiration: { maxEntries: 800, maxAgeSeconds: 365 * 24 * 60 * 60 },
-              cacheableResponse: { statuses: [0, 200] },
             },
           },
           {

@@ -1,8 +1,9 @@
+import { useCheckpoint } from '@/hooks/use-checkpoint';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { AdventureFrame, AdventureIntro, RoundProgress, type Difficulty } from '@/components/games/AdventureFrame';
 import Picture from '@/components/games/Picture';
 import { RewardCelebration } from '@/components/features';
-import { useGameLogic } from '@/hooks/use-game-logic';
+import { recommendedDifficulty, useGameLogic } from '@/hooks/use-game-logic';
 import { useSound } from '@/hooks/use-sound';
 import { getGameConfig } from '@/data/game-configs';
 import { picturePath } from '@/data/picture-content';
@@ -80,7 +81,7 @@ function centerOf(size: number, cell: number) {
 }
 
 export default function MazeGamePage() {
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
+  const [difficulty, setDifficulty] = useState<Difficulty>(() => recommendedDifficulty('maze'));
   const [mazes, setMazes] = useState<Maze[]>([]);
   const [index, setIndex] = useState(0);
   const [path, setPath] = useState<number[]>([0]);
@@ -90,12 +91,20 @@ export default function MazeGamePage() {
   const svgRef = useRef<SVGSVGElement>(null);
   const pathRef = useRef<number[]>([0]);
   const dragRef = useRef<{ x: number; y: number } | null>(null);
-  const game = useGameLogic({ gameId: 'maze', category: 'play' });
+  const game = useGameLogic({ difficulty, gameId: 'maze', category: 'play' });
   const { play } = useSound();
   const size = getGameConfig('maze')?.difficulties[difficulty].itemCount ?? 5;
   const maze = mazes[index];
   const finished = game.state === 'success' || game.state === 'reward';
   const view = size * CELL + PAD * 2;
+
+  useCheckpoint(game, { difficulty, mazes, index, path }, saved => {
+    setDifficulty(saved.difficulty);
+    setMazes(saved.mazes);
+    setIndex(saved.index);
+    setPath(saved.path);
+    pathRef.current = saved.path;
+  }, !solved);
 
   function start() {
     setMazes(Array.from({ length: MAZES_PER_RUN }, () => generateMaze(size)));
@@ -193,7 +202,7 @@ export default function MazeGamePage() {
   const goal = maze ? centerOf(maze.size, maze.size * maze.size - 1) : { x: 0, y: 0 };
 
   return <AdventureFrame title="미로 찾기" subtitle="손가락으로 길을 그려 토끼를 당근까지 데려다줘요.">
-    {game.state === 'ready' ? <AdventureIntro picture="rabbit" title="토끼가 당근을 찾고 있어요!" difficulty={difficulty} onDifficulty={setDifficulty} onStart={start}
+    {game.state === 'ready' ? <AdventureIntro title="토끼가 당근을 찾고 있어요!" difficulty={difficulty} onDifficulty={setDifficulty} onStart={start}
       instructions={['토끼를 누르고 손가락을 떼지 않은 채 길을 따라가요.', '벽이 있는 곳은 지나갈 수 없어요. 다른 길을 찾아봐요.', '당근까지 도착하면 다음 미로로 넘어가요. 모두 세 개!']}>
       <p className="mt-4 text-center text-sm font-bold text-teal-800">{size}×{size} 미로 · {MAZES_PER_RUN}개 · 시간 제한 없음</p>
     </AdventureIntro> : finished ? <section className="adventure-intro text-center">

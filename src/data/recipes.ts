@@ -29,10 +29,10 @@ export type IngredientId = keyof typeof INGREDIENTS;
 export type Ingredient = typeof INGREDIENTS[IngredientId];
 export type FoodKind = 'burger' | 'pizza' | 'sandwich' | 'pancakes';
 export const FOOD_KINDS: { id: FoodKind; name: string; image: string }[] = [
-  { id: 'burger', name: '햄버거', image: '/assets/illustrations/burger.svg' },
-  { id: 'pizza', name: '피자', image: '/assets/twemoji/pizza.svg' },
-  { id: 'sandwich', name: '샌드위치', image: '/assets/twemoji/sandwich.svg' },
-  { id: 'pancakes', name: '팬케이크', image: '/assets/twemoji/pancakes.svg' },
+  { id: 'burger', name: '햄버거', image: '/assets/toys/fluent/burger.png' },
+  { id: 'pizza', name: '피자', image: '/assets/toys/fluent/pizza.png' },
+  { id: 'sandwich', name: '샌드위치', image: '/assets/toys/items/sandwich.webp' },
+  { id: 'pancakes', name: '팬케이크', image: '/assets/toys/fluent/pancakes.png' },
 ];
 export interface Recipe {
   kind: FoodKind;

@@ -1,3 +1,5 @@
+import { PictureToken } from '@/components/games/Picture';
+import { useCheckpoint } from '@/hooks/use-checkpoint';
 import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -46,7 +48,7 @@ function ObjectGrid({ count, object }: { count: number; object: string }) {
           animate={{ scale: 1 }}
           transition={{ delay: i * 0.05, type: 'spring' }}
         >
-          {object}
+          {object === '🍬' ? <img alt="" className="inline-block h-9 w-9" src="/assets/toys/fluent/candy.png" /> : <PictureToken value={object} />}
         </motion.span>
       ))}
     </div>
@@ -55,7 +57,8 @@ function ObjectGrid({ count, object }: { count: number; object: string }) {
 
 export default function SizeCompareGamePage() {
   const navigate = useNavigate();
-  const { state: gameState, start, addScore, wrongAnswer, finish, reset, score, calculateStars, earnedStickers } = useGameLogic({ gameId: 'size-compare' });
+  const game = useGameLogic({ gameId: 'size-compare' });
+  const { state: gameState, start, addScore, wrongAnswer, finish, reset, score, calculateStars, earnedStickers } = game;
   const { play } = useSound();
 
   const [questions, setQuestions] = useState<CompareQuestion[]>([]);
@@ -80,6 +83,11 @@ export default function SizeCompareGamePage() {
     }
   }, [gameState, startGame]);
 
+  useCheckpoint(game, { questions, currentQ }, saved => {
+    setQuestions(saved.questions);
+    setCurrentQ(saved.currentQ);
+  }, feedback === null);
+
   const handleSideClick = useCallback((side: 'left' | 'right') => {
     if (feedback !== null) return;
 
@@ -102,8 +110,7 @@ export default function SizeCompareGamePage() {
       }, 1000);
     } else {
       setFeedback('wrong');
-      play('wrong');
-      wrongAnswer();
+      wrongAnswer({ prompt:'어느 쪽이 더 많을까요?', english:'Which has more?', options:[q.object.repeat(q.left), q.object.repeat(q.right)], answer:q.object.repeat(q[q.answer]) });
       setTimeout(() => {
         setFeedback(null);
         setSelectedSide(null);
@@ -146,7 +153,7 @@ export default function SizeCompareGamePage() {
     <div className="flex flex-col gap-5 px-4 pb-6 pt-2">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-games">크기 비교</h2>
+        <h2 className="toy-title text-xl font-bold text-games">크기 비교</h2>
         <span className="text-sm font-medium text-text-medium">{currentQ + 1} / {questions.length}</span>
       </div>
 

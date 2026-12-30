@@ -4,7 +4,7 @@ import type { Difficulty } from './AdventureFrame';
 import Picture from './Picture';
 import { type PictureId } from '@/data/picture-content';
 import { voiceId } from '@/data/voice-lines';
-import { useVoice } from '@/hooks/use-voice';
+import { useAutoVoice, useVoice } from '@/hooks/use-voice';
 import { useSound } from '@/hooks/use-sound';
 import { useSettingsStore } from '@/stores/settings-store';
 import '@/styles/juice-order.css';
@@ -22,15 +22,16 @@ interface Props {
   round: JuiceRound;
   customer: PictureId;
   difficulty: Difficulty;
+  alreadyMissed?: boolean;
   onCorrect: () => void;
   onWrong: () => void;
   onServe: () => void;
 }
 
-export default function JuiceOrder({ round, customer, difficulty, onCorrect, onWrong, onServe }: Props) {
+export default function JuiceOrder({ round, customer, difficulty, alreadyMissed = false, onCorrect, onWrong, onServe }: Props) {
   const [phase, setPhase] = useState<'fill' | 'change' | 'answer' | 'serve'>('fill');
   const [cup, setCup] = useState(0);
-  const [missed, setMissed] = useState(false);
+  const [missed, setMissed] = useState(alreadyMissed);
   const [hint, setHint] = useState('');
   const { play } = useSound();
   const { enabled, speak, stop } = useVoice();
@@ -44,6 +45,8 @@ export default function JuiceOrder({ round, customer, difficulty, onCorrect, onW
   const filling = phase === 'fill';
   const adding = filling || round.op === '+';
   const requested = filling ? start : delta;
+  useAutoVoice(phase === 'fill' || phase === 'change'
+    ? [voiceId.word(language, fruit.id), voiceId.number(language, requested)] : undefined);
   const changed = Math.abs(cup - start);
   const serving = phase === 'serve';
   const blending = phase === 'answer' && difficulty === 'hard' && !missed;
@@ -102,6 +105,7 @@ export default function JuiceOrder({ round, customer, difficulty, onCorrect, onW
         </svg>
       </button>}
     </section>
+    <div className="juice-kitchen">
     <div className="juice-blender" aria-label={en ? 'Blender' : '믹서'}>
       {blending ? <p className="juice-blending">{en ? 'Blending…' : '윙~ 갈고 있어요!'}</p>
         : <div className="juice-fruits" role="list">{Array.from({ length: cup }, (_, position) =>
@@ -109,6 +113,8 @@ export default function JuiceOrder({ round, customer, difficulty, onCorrect, onW
             <Picture id={fruit.id} label={`${name} ${position + 1}`} className="h-10 w-10" />
           </motion.span>)}</div>}
       {difficulty === 'easy' && <p className="juice-count" aria-live="polite">{en ? `Now ${cup}` : `지금 ${cup}개`}</p>}
+    </div>
+    <div className="mixer-base" aria-hidden="true"><i /></div>
     </div>
     <div className="juice-controls">
       {serving ? <>

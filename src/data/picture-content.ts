@@ -128,8 +128,23 @@ export function pictureName(id: PictureId): string {
 export function pictureEnglishName(id: PictureId): string {
   return PICTURE_WORDS.find((w) => w.id === id)?.english ?? (TWEMOJI_PICTURES as Record<string, { english: string }>)[id]?.english ?? id;
 }
+const molded = new Set<string>([
+  ...VEHICLES.map(({ id }) => id), 'apple', 'bread', 'grapes', 'cheese', 'pumpkin',
+  'sandwich', 'cupcake', 'donut', 'cookie', 'birthday-cake', 'radio', 'rocket',
+  'rabbit', 'panda', 'penguin', 'bear',
+]);
+const fluent = new Set<string>([
+  'alarm-clock', 'backpack', 'balloon', 'banana', 'book', 'broccoli', 'bubbles', 'burger', 'butterfly',
+  'carrot', 'cat', 'cherry-blossom', 'cloud', 'corn', 'cow', 'crayon', 'crocodile', 'dog', 'duck', 'egg',
+  'elephant', 'fish', 'fox', 'gift', 'giraffe', 'goat', 'hippo', 'horse', 'jellyfish', 'juice', 'kite',
+  'koala', 'lion', 'monkey', 'mushroom', 'octopus', 'orange', 'owl', 'pancakes', 'parrot', 'pig', 'pizza',
+  'raccoon', 'red-heart', 'ribbon', 'school', 'seedling', 'snake', 'soap', 'soccer-ball', 'star',
+  'strawberry', 'sun', 'sunflower', 'tent', 'tiger', 'tomato', 'toothbrush', 'trophy', 'tulip', 'turtle',
+  'unicorn', 'whale', 'zebra',
+]);
 export const picturePath = (id: PictureId): string => {
-  if (id === 'burger') return '/assets/illustrations/burger.svg';
+  if (molded.has(id)) return '/assets/toys/items/' + id + '.webp';
+  if (fluent.has(id)) return '/assets/toys/fluent/' + id + '.png';
   if ((COLLECTIBLE_PICTURES as readonly string[]).includes(id)) return `/assets/illustrations/${id}.svg`;
   if (FOODS.some((food) => food.id === id) || VEHICLES.some((vehicle) => vehicle.id === id)) return `/assets/illustrations/${id}.svg`;
   const isAnimal = ANIMALS.some((animal) => animal.id === id);
@@ -146,10 +161,4 @@ export function shuffled<T>(items: readonly T[]): T[] {
     [result[i], result[j]] = [result[j], result[i]];
   }
   return result;
-}
-
-export type PictureTheme = 'all' | 'vehicles' | 'animals' | 'food';
-export const PICTURE_THEMES = [{ id: 'all', label: '모두' }, { id: 'vehicles', label: '탈것' }, { id: 'animals', label: '동물' }, { id: 'food', label: '음식' }] as const;
-export function picturesForTheme(theme: PictureTheme) {
-  return theme === 'vehicles' ? [...VEHICLES] : theme === 'animals' ? [...ANIMALS] : theme === 'food' ? [...FOODS] : PICTURE_WORDS;
 }

@@ -13,7 +13,7 @@ test('switches between Korean and English and keeps the choice after reload', as
   await expect(page.getByRole('heading', { name: '미니 게임' })).toBeVisible();
   await page.getByRole('button', { name: 'Switch to English' }).click();
   await expect(page.getByRole('heading', { name: 'Mini Games' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Vehicle Mission Town' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Little Market' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.goto('/hangul');
   await expect(page.getByRole('heading', { name: 'Korean Play' })).toBeVisible();
@@ -24,6 +24,6 @@ test('switches between Korean and English and keeps the choice after reload', as
   await expect(page.getByRole('heading', { name: 'Mini Games' })).toBeVisible();
   await page.getByRole('button', { name: '한국어로 전환' }).click();
   await expect(page.getByRole('heading', { name: '미니 게임' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '출동! 탈것 마을' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '꼬마 장보기' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
 });

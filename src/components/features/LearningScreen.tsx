@@ -1,3 +1,4 @@
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import WritingCanvas from './WritingCanvas';
@@ -6,6 +7,7 @@ import Button from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { useProgressStore } from '@/stores/progress-store';
 import { useGamificationStore } from '@/stores/gamification-store';
+import { useAutoVoice } from '@/hooks/use-voice';
 import { useSound } from '@/hooks/use-sound';
 import { useLandscapeTablet } from '@/hooks/use-media-query';
 import { useElementSize } from '@/hooks/use-element-size';
@@ -44,6 +46,7 @@ function useViewportHeight(): number {
 interface LearningScreenProps {
   id: string;
   character: string;
+  reading: string | string[];
   category: LearningCategory;
   topContent?: React.ReactNode;
   bottomContent?: React.ReactNode;
@@ -57,6 +60,7 @@ interface LearningScreenProps {
 export default function LearningScreen({
   id,
   character,
+  reading,
   category,
   topContent,
   bottomContent,
@@ -65,6 +69,7 @@ export default function LearningScreen({
   guideStyle,
   className,
 }: LearningScreenProps) {
+  useAutoVoice(reading);
   const { completeTracingStage, getItem, initializeItem } = useProgressStore();
   const { addStars, addSticker, checkAndGrantStickers } = useGamificationStore();
   const { play } = useSound();
@@ -87,8 +92,10 @@ export default function LearningScreen({
   const completedId = useRef<string | null>(null);
   // The praise timer fires later; read the current onNext through a ref so the
   // completion callback does not have to be rebuilt whenever navigation changes.
+  const navigate = useNavigate();
+  const [query] = useSearchParams();
   const onNextRef = useRef(onNext);
-  onNextRef.current = onNext;
+  onNextRef.current = query.get('course') === '1' ? () => navigate('/', {replace:true}) : onNext;
   const celebrationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (celebrationTimer.current) clearTimeout(celebrationTimer.current); }, []);
 
@@ -133,8 +140,8 @@ export default function LearningScreen({
   const dismissCelebration = useCallback(() => {
     if (celebrationTimer.current) clearTimeout(celebrationTimer.current);
     setShowCelebration(false);
-    onNext?.();
-  }, [onNext]);
+    onNextRef.current?.();
+  }, []);
 
   // Reset writingDone when character changes
   const [prevId, setPrevId] = useState(id);

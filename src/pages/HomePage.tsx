@@ -2,10 +2,12 @@ import { useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { CategoryCard, StreakBanner, DailyRecommendation, CharacterDdori, ReviewCard } from '@/components/features';
+import JourneyCard from '@/components/features/JourneyCard';
+import { nextLessons } from '@/lib/journey';
 import { buildReviewPlan } from '@/lib/review-plan';
 import { useProgressStore } from '@/stores/progress-store';
 import { useGamificationStore } from '@/stores/gamification-store';
-import { NUMBERS_DATA, HANGUL_DATA, ENGLISH_DATA, SHAPES_DATA } from '@/data';
+import { GAME_CONFIGS } from '@/data';
 import type { LearningCategory } from '@/types/learning';
 import { useSettingsStore } from '@/stores/settings-store';
 
@@ -32,34 +34,11 @@ export default function HomePage() {
   const englishProgress = Object.values(progressItems).filter((item) => item.category === 'english' && item.completed).length;
   const shapesProgress = Object.values(progressItems).filter((item) => item.category === 'shapes' && item.completed).length;
 
-  const recommendations = useMemo(() => {
-    const items: { id: string; character: string; category: LearningCategory; label?: string }[] = [];
-
-    for (const num of NUMBERS_DATA) {
-      if (!progressItems[num.id]?.completed) {
-        items.push({ id: num.id, character: num.character, category: 'numbers', label: num.koreanName });
-      }
-    }
-    for (const h of HANGUL_DATA) {
-      if (!progressItems[h.id]?.completed) {
-        items.push({ id: h.id, character: h.character, category: 'hangul', label: h.representativeWord });
-      }
-    }
-    for (const e of ENGLISH_DATA) {
-      if (!progressItems[e.id]?.completed) {
-        items.push({ id: e.id, character: e.character, category: 'english', label: e.word });
-      }
-    }
-    for (const s of SHAPES_DATA) {
-      if (!progressItems[s.id]?.completed) {
-        items.push({ id: s.id, character: s.character, category: 'shapes', label: s.name });
-      }
-    }
-
-    // Shuffle and take up to 5
-    const shuffled = items.sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, 5);
-  }, [progressItems]);
+  const recommendations = useMemo(() => nextLessons(progressItems), [progressItems]);
+  const played = new Set(gameRecords.map(record => record.gameId));
+  const blockStage = useGamificationStore(s => s.blockPopStage);
+  if (blockStage > 0) played.add('block-pop');
+  const gamesProgress = GAME_CONFIGS.filter(game => played.has(game.id)).length;
 
   const handleCategoryClick = useCallback((route: string) => {
     navigate(route);
@@ -106,6 +85,8 @@ export default function HomePage() {
       {/* Streak Banner */}
       <StreakBanner streak={streak} />
 
+      <JourneyCard />
+
       {/* Category Cards - 2-col grid (games spans the last row), landscape 5-col */}
       <motion.div
         className="grid grid-cols-2 gap-3 landscape-tablet:grid-cols-5"
@@ -121,7 +102,7 @@ export default function HomePage() {
           { category: 'hangul' as const, progress: hangulProgress, route: '/hangul' },
           { category: 'english' as const, progress: englishProgress, route: '/english' },
           { category: 'shapes' as const, progress: shapesProgress, route: '/shapes' },
-          { category: 'games' as const, progress: 0, route: '/games' },
+          { category: 'games' as const, progress: gamesProgress, route: '/games' },
         ].map((item) => (
           <motion.div
             key={item.category}

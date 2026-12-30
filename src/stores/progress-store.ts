@@ -1,3 +1,5 @@
+import { useJourney } from './journey-store';
+import { profileKey } from '@/lib/profiles';
 import { create, type StateCreator } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { z } from 'zod';
@@ -15,7 +17,7 @@ const ProgressItemSchema = z.object({
   lastPracticedAt: z.string().nullable(),
 });
 
-const StoreSchema = z.object({
+export const StoreSchema = z.object({
   items: z.record(z.string(), ProgressItemSchema),
   nickname: z.string(),
 });
@@ -51,6 +53,7 @@ export const useProgressStore = create<ProgressState>()(
       ...initialState,
 
       completeTracingStage: (id, stage) => {
+        if (stage === 3 && get().items[id]) useJourney.getState().trace(id);
         set((state) => {
           const item = state.items[id];
           if (!item) return state;
@@ -102,6 +105,7 @@ export const useProgressStore = create<ProgressState>()(
       resetProgress: () => set({ items: {}, nickname: '' }),
 
       initializeItem: (item) => {
+        useJourney.getState().visit('lesson', item.id);
         set((state) => {
           if (state.items[item.id]) return state;
           return { items: { ...state.items, [item.id]: item } };
@@ -133,7 +137,7 @@ export const useProgressStore = create<ProgressState>()(
       },
     }),
     {
-      name: 'kidsedu-progress',
+      name: profileKey('progress'),
       version: 1,
       migrate: (persisted: unknown, version: number) => {
         if (version === 0 || version === 1) {

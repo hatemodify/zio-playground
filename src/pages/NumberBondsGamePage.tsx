@@ -1,9 +1,11 @@
+import { useCheckpoint } from '@/hooks/use-checkpoint';
+import { mathCard } from '@/lib/practice';
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { AdventureFrame, AdventureIntro, RoundProgress, type Difficulty } from '@/components/games/AdventureFrame';
 import Picture from '@/components/games/Picture';
 import { RewardCelebration } from '@/components/features';
-import { useGameLogic } from '@/hooks/use-game-logic';
+import { recommendedDifficulty, useGameLogic } from '@/hooks/use-game-logic';
 import { useSound } from '@/hooks/use-sound';
 import { getGameConfig } from '@/data/game-configs';
 import { shuffled, type PictureId } from '@/data/picture-content';
@@ -83,7 +85,7 @@ function House({ side, animal, count, label, closed }: { side: string; animal: {
 }
 
 export default function NumberBondsGamePage() {
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
+  const [difficulty, setDifficulty] = useState<Difficulty>(() => recommendedDifficulty('number-bonds'));
   const [rounds, setRounds] = useState<Round[]>([]);
   const [index, setIndex] = useState(0);
   const [hadError, setHadError] = useState(false);
@@ -92,7 +94,7 @@ export default function NumberBondsGamePage() {
   const [message, setMessage] = useState('');
   const [showReward, setShowReward] = useState(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const game = useGameLogic({ gameId: 'number-bonds', category: 'numbers' });
+  const game = useGameLogic({ difficulty, gameId: 'number-bonds', category: 'numbers' });
   const { finish } = game;
   const { play } = useSound();
   const max = LEVELS[difficulty];
@@ -105,6 +107,14 @@ export default function NumberBondsGamePage() {
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
+  useCheckpoint(game, { difficulty, rounds, index, hadError, message }, saved => {
+    setDifficulty(saved.difficulty);
+    setRounds(saved.rounds);
+    setIndex(saved.index);
+    setHadError(saved.hadError);
+    setMessage(saved.message);
+  }, !solved);
+
   function start() {
     if (timer.current) clearTimeout(timer.current);
     setRounds(buildRounds(questionCount, max, difficulty === 'hard', difficulty === 'easy' ? 3 : 4));
@@ -116,7 +126,7 @@ export default function NumberBondsGamePage() {
   function choose(value: number) {
     if (game.state !== 'playing' || !round || solved) return;
     if (value !== answer) {
-      setHadError(true); setShakes((count) => count + 1); game.wrongAnswer();
+      setHadError(true); setShakes((count) => count + 1); game.wrongAnswer(mathCard(split ? `${round.total} − ${round.left} = ?` : `${round.left} + ${round.right} = ?`, answer, round.options));
       setMessage(split ? `${value}마리는 아니에요. ${round.total}마리에서 왼쪽 집 ${round.left}마리를 빼면 몇 마리일까요?` : `${value}마리는 아니에요. 두 집의 ${round.animal.label}를 이어서 세어 볼까요?`);
       return;
     }
@@ -134,7 +144,7 @@ export default function NumberBondsGamePage() {
   }
 
   return <AdventureFrame title="또리의 두 집 마을" subtitle="동물 친구를 두 집으로 가르고 모으며 수의 짝을 알아봐요.">
-    {game.state === 'ready' ? <AdventureIntro picture="rabbit" title="동물 친구들이 두 집에 나눠 살아요!" difficulty={difficulty} onDifficulty={setDifficulty} onStart={start}
+    {game.state === 'ready' ? <AdventureIntro title="동물 친구들이 두 집에 나눠 살아요!" difficulty={difficulty} onDifficulty={setDifficulty} onStart={start}
       instructions={['가르기: 전체 수와 한 집의 수를 보고 다른 집의 수를 골라요.', '모으기: 두 집의 동물을 모두 세어 전체 수를 골라요.', '위의 그림에 세 수가 함께 적혀요.']}>
       <p className="mt-4 text-center text-sm font-bold text-teal-800">{questionCount}문제 · {max}까지의 수 · 시간 제한 없음</p>
     </AdventureIntro> : finished ? <section className="adventure-intro text-center">

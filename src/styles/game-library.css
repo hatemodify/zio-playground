@@ -1,106 +1,124 @@
-.game-library-hero {
-  min-height: 250px;
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-weight: 400;
+  src: url('/assets/toys/font/jua.woff2') format('woff2');
+  font-display: swap;
+}
+.game-library, main[data-game] {
+  --toy-ink: #37345d;
+  --toy-title: 'Jua', var(--font-sans);
+  --toy-teal: #13776d;
+  --toy-shadow: 0 5px 0 #563b6320, 0 9px 18px #583e5709;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+main:has(> .game-library) { background: linear-gradient(#fff3dd, #fff9ef 480px); }
+.game-library { gap: 18px; padding-top: 20px; }
+.game-library h1, .game-library h2, .library-caption strong, main[data-game] h1, .adventure-instructions h2 {
+  font-family: var(--toy-title);
+  font-weight: 400;
+  color: var(--toy-ink);
+  line-height: 1.2;
+}
+.game-library h1 { font-size: clamp(28px,4vw,34px); }
+.game-library h2 { font-size: 23px; }
+.game-library-count { color: #72503d; background: #fffdf7; border: 1px solid #eee2c9; font-size: 13px; }
+.game-library-starter {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  align-items: center;
   isolation: isolate;
-  background:
-    radial-gradient(ellipse at 78% 112%, #68cba7 0 28%, transparent 28.5%),
-    radial-gradient(ellipse at 16% 121%, #a9dd86 0 34%, transparent 34.5%),
-    linear-gradient(125deg, #ffe2ad 0%, #ffd1d8 46%, #b8e7fb 100%);
-  box-shadow: inset 0 0 0 3px #fff9, 0 11px 0 #e6d6d0;
+  position: relative;
+  border: 3px solid white;
+  box-shadow: 0 5px #badada, 0 10px 25px #3c667714;
+  background: linear-gradient(115deg,#dcfbf3 8%,#bef0eb 53%,#a7dcff);
 }
-.game-library-hero::before {
+.game-library-starter::before {
   content: '';
   position: absolute;
-  width: 360px;
-  height: 360px;
-  right: -80px;
-  top: -145px;
+  inset: 0;
+  z-index: -1;
+  background: url('/assets/toys/fluent/cloud.png') 96% 0/13% auto no-repeat,
+    url('/assets/toys/fluent/cloud.png') 50% 14%/8% auto no-repeat;
+  opacity: .75;
+}
+.game-library-starter-copy { padding: clamp(16px, 2.2vw, 28px) 0 clamp(16px, 2.2vw, 28px) clamp(16px, 3.4vw, 44px); }
+.game-library-starter h2 { font-size: clamp(24px,3.7vw,39px); }
+.game-library-starter-copy p { margin-top: 5px; color: #376063; font-weight: 600; }
+.game-library-starter .adventure-primary { min-height: 44px; padding: 11px 22px; text-align: center; }
+.game-library-starter-other { display: inline-block; margin: 8px 0 0 14px; padding-block: 12px; font-size: 13px; color: #245c64; font-weight: 750; }
+.game-library-starter-art { width: 100%; height: 220px; padding-block: 8px; object-fit: contain; filter: drop-shadow(0 9px 6px #4744811a); }
+.library-filters { padding-block: 5px; }
+.game-library-filter {
+  background: white;
+  border: 1px solid #eedfcf;
+  color: #625577;
+  box-shadow: 0 3px #ecdcca;
+  transition: transform .15s;
+}
+.game-library-filter.is-selected { background: #6351a8; color: white; border-color: #6351a8; box-shadow: 0 3px #453880; }
+.game-library-card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  text-align: left;
+  border: 3px solid white;
+  border-radius: 25px;
+  min-width: 0;
+  padding: 5px;
+  background: #fff;
+  box-shadow: var(--toy-shadow);
+  transition: box-shadow .18s;
+  touch-action: manipulation;
+}
+.game-library-card:focus-visible, .game-library-filter:focus-visible { outline: 4px solid #6655a5; outline-offset: 4px; }
+.game-artwork {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1.62;
+  border-radius: 18px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 65%,#ffffffb8, transparent 74%),var(--play-tint);
+}
+.game-artwork img { width: 100%; height: auto; filter: drop-shadow(0 5px 4px #47215e1f); transition: transform .22s; }
+.library-caption { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 5px; padding: 11px 6px 4px; }
+.library-caption strong { font-size: clamp(18px,1.8vw,21px); }
+.game-library-arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: #f1ecff;
+  color: #6450ae;
   border-radius: 50%;
-  border: 19px solid #fff9c8a3;
-  box-shadow: 0 0 0 20px #f6a9c783, 0 0 0 39px #9dd8f388;
+  width: 29px;
+  height: 29px;
 }
-.game-library-hero::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 27px;
-  background: repeating-linear-gradient(90deg, #49bb87 0 11px, #72d29a 11px 21px);
-  border-radius: 0 0 32px 32px;
+.library-description { padding: 0 7px 9px; font-size: 13px; font-weight: 530; line-height: 1.5; color: #645d71; }
+.library-stars { position: absolute; top: 10px; left: 10px; display: flex; gap: 2px; padding: 1px 7px; border-radius: 12px; background: #fffef9; font-size: 14px; color: #e7e1d5; }
+.library-stars [data-lit=true] { color: #faac18; }
+@media (hover:hover) and (prefers-reduced-motion: no-preference) {
+  .game-library-card:hover { box-shadow: 0 6px #ccc1e5,0 9px 22px #6647821c; }
+  .game-library-card:hover .game-artwork img { transform: translateY(-3px) scale(1.04); }
+  .game-library-card:hover .game-library-arrow { background: #6351a8; color: white; }
 }
-.game-library-hero-sun { position: absolute; top: 28px; right: 22%; width: 59px; height: 59px; border-radius: 50%; background: #fff7b8; box-shadow: 0 0 0 10px #fff7b859; }
-.game-library-hero-cloud { position: absolute; top: 52px; right: 7%; width: 86px; height: 27px; border-radius: 30px; background: #fffdf5; box-shadow: -15px -12px 0 -3px #fffdf5, 19px -17px 0 1px #fffdf5; }
-.game-library-hero-ddori { position: absolute; z-index: 2; width: clamp(145px, 26vw, 232px); height: auto; right: 7%; bottom: 10px; filter: drop-shadow(0 8px 0 #33755024); }
-.game-library-hero-friend { position: absolute; z-index: 2; right: 31%; bottom: 22px; width: clamp(56px, 10vw, 98px); height: auto; transform: rotate(-11deg); filter: drop-shadow(0 7px 2px #33755025); }
-.game-library-count { color: #764269; background: #ffe5ec; box-shadow: inset 0 0 0 2px #fff; }
-.game-library-filter { border: 2px solid #e5d8e7; background: #fff; color: #675668; box-shadow: 0 3px 0 #e8dee8; transition: transform .15s, box-shadow .15s; }
-.game-library-filter.is-selected { border-color: #a85995; background: #a85995; color: #fff; box-shadow: 0 4px 0 #76416d; }
-.game-library-filter:active { transform: translateY(2px); box-shadow: none; }
-.game-library-card { border: 2px solid #fff; border-radius: 26px; background: #fffdfa; box-shadow: 0 6px 0 #e9dfe4, 0 8px 22px #3b37510d; transition: transform .2s, box-shadow .2s; }
-.game-library-card:hover { transform: translateY(-4px); box-shadow: 0 10px 0 #e9dfe4, 0 15px 26px #3b37511c; }
-.game-library-card:focus-visible { outline: 4px solid #bd689a; outline-offset: 3px; }
-.game-library-new { border: 2px solid #fff; color: #6c3c79; background: #fff2a7; box-shadow: 0 3px 0 #dca8ac; }
-.game-library-focus { color: #a34783; }
-.game-library-arrow { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; color: #fff; background: #ae5b91; font-size: 19px; line-height: 1; transition: transform .2s; }
-.game-library-card:hover .game-library-arrow { transform: translateX(3px); }
-.game-artwork { position: relative; display: grid; place-items: center; width: 100%; height: 156px; overflow: hidden; background: linear-gradient(145deg, var(--art-sky), #fff2d7 110%); }
-.game-artwork-sun { position: absolute; top: 15px; right: 18%; width: 38px; height: 38px; border-radius: 50%; background: var(--art-glow); box-shadow: 0 0 0 9px #fff7d45e; }
-.game-artwork-cloud { position: absolute; z-index: 1; width: 53px; height: 14px; border-radius: 20px; background: #fffdf9b8; box-shadow: -10px -8px 0 -2px #fffdf9b8, 12px -9px 0 #fffdf9b8; }
-.game-artwork-cloud-left { top: 29px; left: 9%; }
-.game-artwork-cloud-right { top: 60px; right: 5%; transform: scale(.7); }
-.game-artwork-hill { position: absolute; width: 120%; height: 78px; bottom: -49px; border-radius: 50% 50% 0 0; }
-.game-artwork-hill-back { left: -38%; bottom: -39px; background: #fff9d58f; transform: rotate(8deg); }
-.game-artwork-hill-front { right: -31%; background: var(--art-hill); transform: rotate(-7deg); }
-.game-artwork-spark { position: absolute; z-index: 2; color: #fffef3; font-size: 22px; text-shadow: 0 2px 2px #7b698745; }
-.game-artwork-spark-one { top: 49px; left: 15%; }
-.game-artwork-spark-two { right: 15%; bottom: 30px; font-size: 15px; }
-.game-artwork-stage { position: relative; z-index: 2; display: block; width: 122px; height: 122px; border: 5px solid #ffffffd9; border-radius: 50%; background: radial-gradient(circle at 45% 35%, #fffefa, var(--art-detail)); box-shadow: 0 8px 0 #68506029, 0 7px 19px #47385122; transition: transform .25s; }
-.game-library-card:hover .game-artwork-stage { transform: rotate(-4deg) scale(1.05); }
-.game-artwork-main { position: absolute; z-index: 2; width: 88px; height: 88px; left: 11px; top: 9px; object-fit: contain; filter: drop-shadow(0 4px 2px #624b5833); }
-.game-artwork-friend { position: absolute; z-index: 3; width: 55px; height: 55px; right: -20px; bottom: -4px; object-fit: contain; transform: rotate(12deg); filter: drop-shadow(0 4px 2px #624b5833); }
-.game-artwork-note { position: absolute; z-index: 3; top: 13px; right: 8px; max-width: 51%; border: 2px solid #fff; border-radius: 13px; background: #fff8e9; padding: 3px 6px; color: #624264; font-size: 13px; font-weight: 900; text-align: center; box-shadow: 0 3px 0 #866e704d; }
-.adventure-heading { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; overflow: hidden; border-radius: 25px; padding: 18px 20px; background: linear-gradient(105deg, #fff4d6, #ffe2e8 55%, #e8dfff); box-shadow: 0 5px 0 #eadde5; }
-.adventure-heading::after { content: '✦  ✦  ✦'; position: absolute; right: 16%; top: -13px; color: #ffffffb8; font-size: 74px; letter-spacing: 10px; pointer-events: none; }
-.adventure-eyebrow { color: #965077; font-size: 12px; font-weight: 900; letter-spacing: .08em; }
-.adventure-back { min-height: 44px; border: 2px solid #fff; border-radius: 15px; background: #fffdfa; padding: 10px 13px; color: #653e62; font-size: 13px; font-weight: 900; box-shadow: 0 3px 0 #dbc9d6; }
-.adventure-page .adventure-intro { border: 2px solid #fff1e8; background: #fffcf6; box-shadow: 0 7px 0 #ebdfe4, 0 10px 28px #483b5d10; }
-.adventure-intro .adventure-intro-scene { position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 25% 115%, #78d29e 0 28%, transparent 29%), radial-gradient(ellipse at 85% 125%, #aedf99 0 32%, transparent 33%), linear-gradient(145deg, #aee8f7, #fff4d2); }
-.adventure-intro-scene::before { content: ''; position: absolute; top: 23px; left: 17%; width: 48px; height: 48px; border-radius: 50%; background: #fff5aa; box-shadow: 0 0 0 9px #fff5aa5e; }
-.adventure-intro-friends { position: relative; z-index: 1; width: 210px; height: 177px; flex: none; }
-.adventure-intro-ddori { position: absolute; width: 145px; height: 175px; left: 10px; bottom: -7px; object-fit: contain; }
-.adventure-intro-friend { position: absolute; width: 86px; height: 86px; right: 0; bottom: 2px; transform: rotate(10deg); filter: drop-shadow(0 6px 3px #275c6a29); }
-.adventure-instructions { position: relative; z-index: 1; border: 3px solid #fff; background: #fffdf9ef; box-shadow: 0 6px 0 #53858232; }
-.adventure-difficulty { border-color: #eadfe4; background: #fff; color: #6d536c; box-shadow: 0 3px 0 #e8dce4; }
-.adventure-difficulty.is-selected { border-color: #a75d95; background: #fff0f7; color: #723c70; box-shadow: 0 4px 0 #a75d95; }
-.adventure-difficulty:active { transform: translateY(2px); box-shadow: none; }
 @media (max-width: 639px) {
-  .game-library-hero { min-height: 282px; }
-  .game-library-hero-ddori { right: -4px; bottom: 11px; width: 146px; }
-  .game-library-hero-friend { display: none; }
-  .game-library-hero-sun { right: 18%; }
-  .game-library-hero-cloud { display: none; }
-  .game-library-card { border-radius: 21px; }
-  .game-artwork { height: 144px; }
-  .game-artwork-stage { width: 106px; height: 106px; }
-  .game-artwork-main { width: 80px; height: 80px; left: 8px; top: 6px; }
-  .game-artwork-friend { width: 47px; height: 47px; right: -14px; }
-  .adventure-heading { display: block; min-height: 150px; padding: 15px; }
-  .adventure-heading > div { padding-top: 42px; }
-  .adventure-heading .adventure-eyebrow { position: absolute; top: 20px; left: 15px; }
-  .adventure-heading .adventure-back { position: absolute; top: 12px; right: 15px; }
-  .adventure-intro-friends { width: 185px; height: 122px; }
-  .adventure-intro-ddori { left: 22px; width: 120px; height: 140px; }
-  .adventure-intro-friend { width: 64px; height: 64px; right: 0; }
-}
-
-.game-library-starter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); min-height: 0; background: #d9f2f3; box-shadow: 0 6px 0 #b9dddf; }
-.game-library-starter::before, .game-library-starter::after { content: none; }
-.game-library-starter-copy { align-self: center; padding: 15px clamp(12px, 3vw, 26px); }
-.game-library-starter-art { display: block; width: 100%; height: 100%; min-height: 166px; max-height: 230px; object-fit: cover; object-position: 51% 57%; }
-.game-library-starter-other { display: block; margin-top: 8px; padding-block: 6px; font-size: 12px; color: #285c68; text-decoration: underline; }
-.game-artwork-story img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; }
-@media (max-width: 430px) {
-  .game-library-starter { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-  .game-library-starter-art { object-fit: contain; background: #b8e4f3; }
-  .game-library-starter-copy .adventure-primary { padding-inline: 10px; }
-  .game-artwork-story img { object-fit: contain; }
-  .game-artwork-story { background: #edf5f4; }
+  .game-library { padding-inline: 13px; gap: 13px; }
+  .game-library-starter { grid-template-columns: 1.1fr 1fr; }
+  .game-library-starter h2 { font-size: clamp(18px, 5.5vw, 26px); }
+  .game-library-starter-art { height: 152px; transform: scale(1.08) translateX(-4%); pointer-events: none; }
+  .game-library-starter-other { display: block; width: fit-content; margin: 3px 0 -9px 8px; font-size: 13px; }
+  .game-library-starter-copy p { font-size: 12px; }
+  .game-library-starter .adventure-primary { padding: 11px 12px; font-size: 13px; }
+  .game-library-card { padding: 2px; border-radius: 18px; }
+  .game-artwork { border-radius: 14px; aspect-ratio: 1.35; }
+  .library-filters { display: grid; grid-template-columns: repeat(5, auto); gap: 4px; }
+  .library-filters .game-library-filter { font-size: clamp(11px,3.2vw,14px); padding: 7px 3px; }
+  .library-caption { padding: 10px 3px 7px; }
+  .library-caption strong { font-size: 16px; }
+  .game-library-arrow { width: 21px; height: 21px; }
+  .game-library-arrow svg { width: 12px; }
+  .library-description { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .game-library section > div > p.text-slate-500 { display: none; }
 }

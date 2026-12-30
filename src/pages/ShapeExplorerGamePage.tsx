@@ -1,10 +1,11 @@
+import { useCheckpoint } from '@/hooks/use-checkpoint';
 import { useEffect, useRef, useState } from 'react';
 import { AdventureFrame, AdventureIntro, RoundProgress, type Difficulty } from '@/components/games/AdventureFrame';
 import Picture from '@/components/games/Picture';
 import ShapeFigure from '@/components/games/ShapeFigure';
 import SpeakButton from '@/components/ui/SpeakButton';
 import { RewardCelebration } from '@/components/features';
-import { useGameLogic } from '@/hooks/use-game-logic';
+import { recommendedDifficulty, useGameLogic } from '@/hooks/use-game-logic';
 import { useSound } from '@/hooks/use-sound';
 import { getGameConfig } from '@/data/game-configs';
 import { SHAPES_DATA, type ShapeItem } from '@/data/shapes';
@@ -101,7 +102,7 @@ function buildRounds(count: number, difficulty: Difficulty): Round[] {
 }
 
 export default function ShapeExplorerGamePage() {
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
+  const [difficulty, setDifficulty] = useState<Difficulty>(() => recommendedDifficulty('shape-explorer'));
   const [rounds, setRounds] = useState<Round[]>([]);
   const [index, setIndex] = useState(0);
   const [filled, setFilled] = useState(0);
@@ -109,7 +110,7 @@ export default function ShapeExplorerGamePage() {
   const [wrongKey, setWrongKey] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [showReward, setShowReward] = useState(true);
-  const game = useGameLogic({ gameId: 'shape-explorer', category: 'shapes' });
+  const game = useGameLogic({ difficulty, gameId: 'shape-explorer', category: 'shapes' });
   const { play } = useSound();
   const config = getGameConfig('shape-explorer')!;
   const questionCount = config.difficulties[difficulty].questionCount ?? 6;
@@ -118,6 +119,15 @@ export default function ShapeExplorerGamePage() {
   const finished = game.state === 'success' || game.state === 'reward';
   const shakeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (shakeTimer.current) clearTimeout(shakeTimer.current); }, []);
+
+  useCheckpoint(game, { difficulty, rounds, index, filled, hadError, message }, saved => {
+    setDifficulty(saved.difficulty);
+    setRounds(saved.rounds);
+    setIndex(saved.index);
+    setFilled(saved.filled);
+    setHadError(saved.hadError);
+    setMessage(saved.message);
+  }, true);
 
   function start() {
     const next = buildRounds(questionCount, difficulty);
@@ -133,7 +143,9 @@ export default function ShapeExplorerGamePage() {
   }
 
   function miss(key: string, text: string) {
-    setHadError(true); game.wrongAnswer();
+    const shape = round.kind === 'build' ? bySlug(round.slots[filled].slug) : round.target;
+    setHadError(true);
+    game.wrongAnswer({ prompt:shape.character, options:shuffled([shape.name, ...shuffled(SHAPES_DATA.filter(s=>s.id!==shape.id)).slice(0,2).map(s=>s.name)]), answer:shape.name });
     setWrongKey(key);
     if (shakeTimer.current) clearTimeout(shakeTimer.current);
     shakeTimer.current = setTimeout(() => setWrongKey(null), 450);
@@ -170,7 +182,7 @@ export default function ShapeExplorerGamePage() {
   const optionClass = (key: string) => cn('shape-option', wrongKey === key && 'shape-option-wrong');
 
   return <AdventureFrame title="도형 탐험대" subtitle="동그라미, 세모, 네모… 모양을 찾고 그림도 만들어요.">
-    {game.state === 'ready' ? <AdventureIntro picture="kite" title="도형 탐험을 떠나요!" difficulty={difficulty} onDifficulty={setDifficulty} onStart={start} instructions={config.rules}>
+    {game.state === 'ready' ? <AdventureIntro title="도형 탐험을 떠나요!" difficulty={difficulty} onDifficulty={setDifficulty} onStart={start} instructions={config.rules}>
       <p className="mt-4 text-center text-sm font-bold text-teal-800">{questionCount}번의 탐험 · 도형 8가지 · 시간 제한 없음</p>
     </AdventureIntro> : finished ? <section className="adventure-intro text-center">
       <div className="flex justify-center gap-2">{SHAPES_DATA.slice(0, 4).map((shape) => <ShapeFigure key={shape.id} shape={shape} size={48} className="animate-float" />)}</div>

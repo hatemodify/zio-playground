@@ -228,7 +228,7 @@ export default function BlockPopPage() {
   return (
     <div className="bp-page" data-i18n-ignore>
       <header className="bp-heading">
-        <div><h1>{t.title}</h1>{t.stages[game.index] && <p>{t.stages[game.index]}</p>}</div>
+        <div className="bp-title"><div><h1>{t.title}</h1>{t.stages[game.index] && <p>{t.stages[game.index]}</p>}</div></div>
         <div className="bp-heading-actions">
           <select className="bp-stage-select" aria-label={t.stageSelect} value={game.index}
             onChange={(event) => changeStage(Number(event.currentTarget.value), false)}>

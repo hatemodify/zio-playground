@@ -1,10 +1,11 @@
+import { useCheckpoint } from '@/hooks/use-checkpoint';
 import { useEffect, useRef, useState } from 'react';
 import { AdventureFrame, AdventureIntro, RoundProgress, type Difficulty } from '@/components/games/AdventureFrame';
 import ClockFace from '@/components/games/ClockFace';
 import Picture from '@/components/games/Picture';
 import SpeakButton from '@/components/ui/SpeakButton';
 import { RewardCelebration } from '@/components/features';
-import { useGameLogic } from '@/hooks/use-game-logic';
+import { recommendedDifficulty, useGameLogic } from '@/hooks/use-game-logic';
 import { useSound } from '@/hooks/use-sound';
 import { getGameConfig } from '@/data/game-configs';
 import { voiceId } from '@/data/voice-lines';
@@ -68,7 +69,7 @@ function TimeReadout({ time, big = false }: { time: number; big?: boolean }) {
 }
 
 export default function ClockGamePage() {
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
+  const [difficulty, setDifficulty] = useState<Difficulty>(() => recommendedDifficulty('clock'));
   const [mode, setMode] = useState<Mode>('set');
   const [freeOpen, setFreeOpen] = useState(false);
   const [rounds, setRounds] = useState<Round[]>([]);
@@ -80,7 +81,7 @@ export default function ClockGamePage() {
   const [message, setMessage] = useState('');
   const [showReward, setShowReward] = useState(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const game = useGameLogic({ gameId: 'clock', category: 'numbers' });
+  const game = useGameLogic({ difficulty, gameId: 'clock', category: 'numbers' });
   const { finish } = game;
   const { play } = useSound();
   const step = STEPS[difficulty];
@@ -94,6 +95,16 @@ export default function ClockGamePage() {
   const showReadout = difficulty !== 'hard';
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  useCheckpoint(game, { difficulty, mode, rounds, index, time, hadError, message }, saved => {
+    setDifficulty(saved.difficulty);
+    setMode(saved.mode);
+    setRounds(saved.rounds);
+    setIndex(saved.index);
+    setTime(saved.time);
+    setHadError(saved.hadError);
+    setMessage(saved.message);
+  }, reveal===null);
 
   function start() {
     if (timer.current) clearTimeout(timer.current);
@@ -127,7 +138,7 @@ export default function ClockGamePage() {
     }, REVEAL_MS);
   }
   function fail(text: string) {
-    setHadError(true); setShakes((count) => count + 1); game.wrongAnswer(); setMessage(text);
+    setHadError(true); setShakes((count) => count + 1); game.wrongAnswer({ clock:round.target, prompt:'몇 시일까요?', english:'What time is it?', options:round.options.map(digitalLabel), answer:digitalLabel(round.target) }); setMessage(text);
   }
 
   function check() {
@@ -176,7 +187,7 @@ export default function ClockGamePage() {
       </div>
       {nudges}
       <button className="adventure-secondary clock-stop" onClick={() => setFreeOpen(false)}>그만하기</button>
-    </section> : game.state === 'ready' ? <AdventureIntro picture="alarm-clock" title="시계 바늘을 돌려 볼까요?" difficulty={difficulty} onDifficulty={setDifficulty} onStart={start}
+    </section> : game.state === 'ready' ? <AdventureIntro title="시계 바늘을 돌려 볼까요?" difficulty={difficulty} onDifficulty={setDifficulty} onStart={start}
       instructions={['짧은 바늘은 "시", 긴 바늘은 "분"을 가리켜요.', '바늘을 손가락으로 잡고 돌려 시간을 맞춰요.', '시계를 보고 몇 시인지 고를 수도 있어요.']}>
       <div className="clock-modes" role="group" aria-label="놀이 고르기">
         {MODES.map((item) => <button key={item.id} type="button" className={`adventure-secondary clock-mode ${mode === item.id ? 'border-teal-600 bg-teal-50 text-teal-800' : ''}`} aria-pressed={mode === item.id} onClick={() => setMode(item.id)}>

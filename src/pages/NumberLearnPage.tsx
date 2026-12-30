@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import LearningScreen from '@/components/features/LearningScreen';
 import SpeakButton from '@/components/ui/SpeakButton';
 import { getNumberByValue, NUMBERS_MAX } from '@/data';
+import { useSettingsStore } from '@/stores/settings-store';
 import { voiceId } from '@/data/voice-lines';
 import { cn } from '@/lib/cn';
 
@@ -13,6 +14,7 @@ const FRAME_SIZE = 10;
 export default function NumberLearnPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const language = useSettingsStore(s => s.language);
 
   const numId = Number(id);
   const item = useMemo(() => getNumberByValue(numId), [numId]);
@@ -45,6 +47,7 @@ export default function NumberLearnPage() {
         id={item.id}
         character={item.character}
         category="numbers"
+        reading={voiceId.number(language, item.number)}
         onNext={numId < NUMBERS_MAX ? handleNext : undefined}
         onPrev={numId > 1 ? handlePrev : undefined}
         topContent={

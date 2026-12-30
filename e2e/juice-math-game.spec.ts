@@ -135,7 +135,7 @@ test('the hardest juice level hides the blender while the total is answered', as
 test('the order can be heard using the fruit and number clips', async ({ page }) => {
   await startGame(page);
   const fruit = await page.locator('.juice-pour-button img').getAttribute('src');
-  const id = fruit!.split('/').pop()!.replace('.svg', '');
+  const id = fruit!.split('/').pop()!.split('.')[0];
   const count = (await page.locator('.juice-request').innerText()).match(/(\d+)개/)![1];
   const responses = ['word-' + id, 'number-' + count].map((clip) =>
     page.waitForResponse((response) => response.url().endsWith('/ko-' + clip + '.mp3') && response.ok()));

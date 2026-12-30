@@ -189,7 +189,7 @@ export default function WhackAMoleGamePage() {
 
   return <section className="mx-auto w-full max-w-[780px] px-2 pb-8 pt-2 sm:px-4">
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 px-3 py-3 shadow-sm sm:px-5">
-      <div><h2 className="text-2xl font-extrabold text-games sm:text-3xl">{copy('두더지 잡기', 'Whack-a-Mole')}</h2><p className="text-sm font-bold text-amber-800">{copy(`${stageIndex + 1}단계 · ${stage.name}`, `Stage ${stageIndex + 1} · ${stage.englishName}`)}</p></div>
+      <div><h2 className="toy-title text-2xl font-extrabold text-games sm:text-3xl">{copy('두더지 잡기', 'Whack-a-Mole')}</h2><p className="text-sm font-bold text-amber-800">{copy(`${stageIndex + 1}단계 · ${stage.name}`, `Stage ${stageIndex + 1} · ${stage.englishName}`)}</p></div>
       <div className="flex items-center gap-3 text-sm font-extrabold sm:text-lg"><span>{score}{copy('점', ' pts')}</span><span className={cn('rounded-full px-3 py-1', timeLeft <= 5 ? 'bg-red-100 text-red-700' : 'bg-amber-200 text-amber-900')}>{timeLeft}{copy('초', 's')}</span></div>
     </div>
     <div className="mb-3 rounded-2xl bg-white px-4 py-3 shadow-sm">
@@ -197,7 +197,7 @@ export default function WhackAMoleGamePage() {
       <div className="h-3 overflow-hidden rounded-full bg-amber-100" role="progressbar" aria-label={copy('단계 목표', 'Stage goal')} aria-valuenow={stageHits} aria-valuemin={0} aria-valuemax={stage.goal}><div className="h-full rounded-full bg-emerald-500 transition-[width] duration-200" style={{ width: `${stageHits / stage.goal * 100}%` }} /></div>
     </div>
 
-    <div className="relative mx-auto grid w-full max-w-[680px] grid-cols-3 gap-2.5 rounded-[28px] border-4 border-amber-400 bg-gradient-to-b from-amber-200 to-orange-300 p-2.5 shadow-[0_10px_0_#bd7338] sm:gap-4 sm:p-4" aria-label={copy('두더지 잡기 게임판', 'Whack-a-Mole board')}>
+    <div className="pop-meadow relative mx-auto grid w-full max-w-[680px] grid-cols-3 gap-2.5 rounded-[28px] border-4 border-amber-400 bg-gradient-to-b from-amber-200 to-orange-300 p-2.5 shadow-[0_10px_0_#bd7338] sm:gap-4 sm:p-4" aria-label={copy('두더지 잡기 게임판', 'Whack-a-Mole board')}>
       {Array.from({ length: HOLE_COUNT }, (_, index) => {
         const mole = activeMoles.find((item) => item.holeIndex === index);
         const effect = feedback?.holeIndex === index ? feedback : null;

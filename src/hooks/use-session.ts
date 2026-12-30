@@ -1,3 +1,5 @@
+import { useJourney } from '@/stores/journey-store';
+import { GAME_CONFIGS } from '@/data/game-configs';
 import { localDate } from '@/lib/local-date';
 import { useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -27,9 +29,14 @@ export function useSession(): SessionResult {
   // Redirect to onboarding if not completed
   useEffect(() => {
     if (!onboarded && location.pathname !== '/onboarding') {
-      navigate('/onboarding', { replace: true });
+      navigate('/onboarding', { replace: true, state: { from: location.pathname + location.search } });
     }
-  }, [onboarded, location.pathname, navigate]);
+  }, [onboarded, location.pathname, location.search, navigate]);
+
+  useEffect(() => {
+    const game = GAME_CONFIGS.find(g => location.pathname === '/games/' + g.id);
+    if (onboarded && game) useJourney.getState().visit('game', game.id);
+  }, [location.pathname, onboarded]);
 
   // Check daily login bonus
   useEffect(() => {

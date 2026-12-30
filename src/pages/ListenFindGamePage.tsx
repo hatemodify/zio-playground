@@ -1,17 +1,18 @@
+import { useCheckpoint } from '@/hooks/use-checkpoint';
 import { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { AdventureFrame, AdventureIntro, RoundProgress, type Difficulty } from '@/components/games/AdventureFrame';
 import Picture from '@/components/games/Picture';
 import { RewardCelebration } from '@/components/features';
-import { useGameLogic } from '@/hooks/use-game-logic';
+import { recommendedDifficulty, useGameLogic } from '@/hooks/use-game-logic';
 import { useSound } from '@/hooks/use-sound';
-import { useVoice } from '@/hooks/use-voice';
+import { useAutoVoice, useVoice } from '@/hooks/use-voice';
 import { getGameConfig } from '@/data/game-configs';
 import { ENGLISH_DATA } from '@/data/english';
 import { HANGUL_CONSONANTS, HANGUL_VOWELS, HANGUL_SYLLABLES, SYLLABLE_WORDS } from '@/data/hangul';
-import { hasPicture, pictureName, shuffled, PICTURE_WORDS, TWEMOJI_PICTURES, type PictureId } from '@/data/picture-content';
-import { voiceId, VOICE_PHRASES } from '@/data/voice-lines';
-import { soundManager } from '@/lib/sound-manager';
+import { hasPicture, pictureName, shuffled, type PictureId } from '@/data/picture-content';
+import { lessonClip, voiceId, VOICE_PHRASES } from '@/data/voice-lines';
+import { useSettingsStore } from '@/stores/settings-store';
 
 /**
  * Listening comes before reading: a pre-recorded line plays and the child
@@ -41,9 +42,6 @@ const KO_WORDS: KoWord[] = [
 const EN_WORDS = ENGLISH_DATA.filter((item) => hasPicture(item.wordImage));
 const KO_CHARS = [...HANGUL_CONSONANTS, ...HANGUL_VOWELS, ...HANGUL_SYLLABLES.filter((item) => item.character in SYLLABLE_WORDS)];
 
-function englishName(id: PictureId): string {
-  return PICTURE_WORDS.find((word) => word.id === id)?.english ?? (TWEMOJI_PICTURES as Record<string, { english: string }>)[id]?.english ?? id;
-}
 function pick<T>(items: T[]): T {
   return items[Math.floor(Math.random() * items.length)];
 }
@@ -83,12 +81,12 @@ function buildRound(lang: Lang, mode: Mode, difficulty: Difficulty, choiceCount:
     if (lang === 'ko') {
       const answer = pick(KO_WORDS);
       const choices = fill(answer, KO_WORDS, choiceCount, (item) => item.image, (item) => !hard || item.word[0] === answer.word[0]);
-      return { clip: voiceId.word('ko', answer.image), promptClip: voiceId.phrase('listen-word'), answer: answer.image, reveal: answer.word,
+      return { clip: lessonClip('ko', answer.image, answer.word), promptClip: voiceId.phrase('listen-word'), answer: answer.image, reveal: answer.word,
         choices: shuffled(choices).map((item) => ({ key: item.image, picture: item.image })) };
     }
     const answer = pick(EN_WORDS);
     const choices = fill(answer, EN_WORDS, choiceCount, (item) => item.wordImage);
-    return { clip: voiceId.word('en', answer.wordImage), promptClip: voiceId.phrase('listen-word'), answer: answer.wordImage, reveal: englishName(answer.wordImage as PictureId),
+    return { clip: lessonClip('en', answer.wordImage, answer.word), promptClip: voiceId.phrase('listen-word'), answer: answer.wordImage, reveal: answer.word,
       choices: shuffled(choices).map((item) => ({ key: item.wordImage, picture: item.wordImage as PictureId })) };
   }
   if (lang === 'ko') {
@@ -98,14 +96,14 @@ function buildRound(lang: Lang, mode: Mode, difficulty: Difficulty, choiceCount:
     const syllable = HANGUL_SYLLABLES.find((item) => item.character === first)!;
     const pool = HANGUL_SYLLABLES.filter((item) => item.character in SYLLABLE_WORDS);
     const choices = fill(syllable, pool, choiceCount, (item) => item.character, (item) => !hard || item.vowel === syllable.vowel);
-    return { clip: voiceId.word('ko', answer.image), promptClip: voiceId.phrase('listen-first'), answer: first, reveal: answer.word,
+    return { clip: lessonClip('ko', answer.image, answer.word), promptClip: voiceId.phrase('listen-first'), answer: first, reveal: answer.word,
       choices: shuffled(choices).map((item) => ({ key: item.character, text: item.character })) };
   }
   const answer = pick(EN_WORDS);
-  const first = englishName(answer.wordImage as PictureId)[0].toUpperCase();
+  const first = answer.word[0].toUpperCase();
   const letter = ENGLISH_DATA.find((item) => item.uppercase === first) ?? answer;
   const choices = fill(letter, ENGLISH_DATA, choiceCount, (item) => item.uppercase);
-  return { clip: voiceId.word('en', answer.wordImage), promptClip: voiceId.phrase('listen-first'), answer: letter.uppercase, reveal: englishName(answer.wordImage as PictureId),
+  return { clip: lessonClip('en', answer.wordImage, answer.word), promptClip: voiceId.phrase('listen-first'), answer: letter.uppercase, reveal: answer.word,
     choices: shuffled(choices).map((item) => ({ key: item.uppercase, text: item.uppercase })) };
 }
 
@@ -121,8 +119,8 @@ function buildRounds(lang: Lang, mode: Mode, difficulty: Difficulty): Round[] {
 }
 
 export default function ListenFindGamePage() {
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
-  const [lang, setLang] = useState<Lang>('ko');
+  const [difficulty, setDifficulty] = useState<Difficulty>(() => recommendedDifficulty('listen-find'));
+  const [lang, setLang] = useState<Lang>(() => new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ko');
   const [mode, setMode] = useState<Mode>('char');
   const [rounds, setRounds] = useState<Round[]>([]);
   const [index, setIndex] = useState(0);
@@ -132,8 +130,9 @@ export default function ListenFindGamePage() {
   const [locked, setLocked] = useState(false);
   const [message, setMessage] = useState('');
   const [showReward, setShowReward] = useState(true);
+  const en = useSettingsStore(s => s.language === 'en');
   const [speaking, setSpeaking] = useState(false);
-  const game = useGameLogic({ gameId: 'listen-find', category: lang === 'ko' ? 'hangul' : 'english' });
+  const game = useGameLogic({ difficulty, gameId: 'listen-find', category: lang === 'ko' ? 'hangul' : 'english' });
   const { play } = useSound();
   const { speak, preload } = useVoice({ always: true });
   const round = rounds[index];
@@ -141,7 +140,25 @@ export default function ListenFindGamePage() {
   const finished = game.state === 'success' || game.state === 'reward';
   const modeInfo = MODES.find((item) => item.id === mode)!;
   const level = LISTEN_CONFIG.difficulties[difficulty];
-  const playingRef = useRef(false);
+  const playingRef = useRef<Round | null>(null);
+  const activeRound = useRef(round);
+  activeRound.current = round;
+  function unavailable() {
+    setMessage(en ? 'Audio unavailable. Try again online or use the hint.' : '소리를 불러오지 못했어요. 인터넷 연결을 확인하거나 힌트를 봐요.');
+    setShowHint(true);
+  }
+  useAutoVoice(game.state === 'playing' && !locked ? round?.clip : undefined, unavailable);
+
+  useCheckpoint(game, { difficulty, lang, mode, rounds, index, hadError, showHint, message }, saved => {
+    setDifficulty(saved.difficulty);
+    setLang(saved.lang);
+    setMode(saved.mode);
+    setRounds(saved.rounds);
+    setIndex(saved.index);
+    setHadError(saved.hadError);
+    setShowHint(saved.showHint);
+    setMessage(saved.message);
+  }, !locked);
 
   function start() {
     const next = buildRounds(lang, mode, difficulty);
@@ -152,31 +169,38 @@ export default function ListenFindGamePage() {
   }
 
   async function replay() {
-    if (!round || playingRef.current) return;
-    playingRef.current = true; setSpeaking(true);
+    if (!round || locked || playingRef.current === round) return;
+    playingRef.current = round; setSpeaking(true);
     const heard = await speak(round.clip);
-    setSpeaking(false); playingRef.current = false;
-    if (!heard && !soundManager.ready) setMessage('화면을 한 번 누른 뒤 스피커를 다시 눌러 주세요.');
+    if (playingRef.current !== round || round !== activeRound.current) return;
+    setSpeaking(false); playingRef.current = null;
+    if (!heard) unavailable();
+    else setMessage('스피커를 눌러 소리를 들어요.');
   }
 
   function answer(choice: Choice) {
     if (game.state !== 'playing' || !round || locked) return;
     if (choice.key !== round.answer) {
-      setHadError(true); game.wrongAnswer(); setShaking(choice.key);
+      setHadError(true); game.wrongAnswer({
+        prompt: VOICE_PHRASES[modeInfo.phrase], english: mode === 'first' ? 'Find the first letter' : 'Listen and choose',
+        clip:round.clip, hint:round.reveal, answer:round.answer, options:round.choices.map(c => c.key),
+        pictures:mode === 'word' ? round.choices.map(c=>c.picture!) : undefined,
+      }); setShaking(choice.key);
       window.setTimeout(() => setShaking(null), 500);
       setMessage('다시 한번 잘 들어 볼까요?');
       return;
     }
+    playingRef.current = null; setSpeaking(false);
     if (!hadError) game.addScore();
-    play('correct');
+    else play('correct');
     setMessage(mode === 'word' ? `${round.reveal}! 잘 들었어요.` : `"${round.reveal}" 소리는 ${round.answer}! 잘 들었어요.`);
     if (index + 1 === total) { game.finish(); return; }
     setLocked(true);
-    window.setTimeout(() => { setIndex(index + 1); setHadError(false); setShowHint(false); setLocked(false); }, 650);
+    window.setTimeout(() => { setIndex(index + 1); setHadError(false); setShowHint(false); setLocked(false); setMessage('스피커를 눌러 소리를 들어요.'); }, 650);
   }
 
   return <AdventureFrame title="듣고 찾기" subtitle="잘 듣고 글자와 그림을 찾아요.">
-    {game.state === 'ready' ? <AdventureIntro picture={modeInfo.icon} title="귀를 쫑긋! 무슨 소리일까요?" difficulty={difficulty} onDifficulty={setDifficulty} onStart={start}
+    {game.state === 'ready' ? <AdventureIntro title="귀를 쫑긋! 무슨 소리일까요?" difficulty={difficulty} onDifficulty={setDifficulty} onStart={start}
       instructions={mode === 'char'
         ? ['스피커에서 글자 소리가 나와요.', '들은 소리와 같은 글자를 골라요.', '잘 모르겠으면 스피커를 다시 눌러요.']
         : mode === 'word'

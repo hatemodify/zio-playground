@@ -426,7 +426,7 @@ export default function TiltRacePage() {
 
   return <div className="mx-auto w-full max-w-6xl space-y-5 px-4 pb-8 pt-4 text-slate-800 sm:px-6">
     <header className="flex flex-wrap items-end justify-between gap-3">
-      <div><p className="text-xs font-black tracking-[.22em] text-[#bd6b6e]">BODY RACE · MEDIAPIPE</p><h1 className="mt-1 font-display text-3xl font-black sm:text-4xl">{en ? "Ddori's Driving Challenge" : '또리의 드라이브 챌린지'}</h1><p className="mt-2 text-sm text-slate-600">{en ? 'Step sideways in front of a fixed camera to change lanes. The car stays in its new lane.' : '고정된 카메라 앞에서 옆으로 움직이면 차선이 바뀌고, 자동차는 그 차선에 머물러요.'}</p></div>
+      <div><h1 className="toy-title mt-1 font-display text-3xl font-black sm:text-4xl">{en ? "Ddori's Driving Challenge" : '또리의 드라이브 챌린지'}</h1><p className="mt-2 text-sm text-slate-600">{en ? 'Step sideways in front of a fixed camera to change lanes. The car stays in its new lane.' : '고정된 카메라 앞에서 옆으로 움직이면 차선이 바뀌고, 자동차는 그 차선에 머물러요.'}</p></div>
       <div className="flex flex-wrap gap-2"><div className="rounded-full bg-[#172b4d] px-4 py-2 text-sm font-black text-[#8ff0d7]">3 STAGES · 1,800m</div><div className="rounded-full bg-[#fce1b0] px-4 py-2 text-sm font-black text-[#8b5225]">{en ? 'BEST' : '최고 기록'} {bestScore.toLocaleString()}</div></div>
     </header>
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)]">

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { AdventureFrame, AdventureIntro, type Difficulty } from '@/components/games/AdventureFrame';
 import { RewardCelebration } from '@/components/features';
-import { useGameLogic } from '@/hooks/use-game-logic';
+import { recommendedDifficulty, useGameLogic } from '@/hooks/use-game-logic';
 import { useSound } from '@/hooks/use-sound';
 import { shuffled } from '@/data/picture-content';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -49,7 +49,7 @@ function buildBlocks(count: number): Block[] {
 
 export default function DarumaGamePage() {
   const language = useSettingsStore((state) => state.language);
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
+  const [difficulty, setDifficulty] = useState<Difficulty>(() => recommendedDifficulty('daruma'));
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [stages, setStages] = useState<Stage[]>([]);
   const [stageIndex, setStageIndex] = useState(0);
@@ -64,7 +64,7 @@ export default function DarumaGamePage() {
   const lock = useRef(false);
   const hitId = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const game = useGameLogic({ gameId: 'daruma', category: 'play' });
+  const game = useGameLogic({ difficulty, gameId: 'daruma', category: 'play' });
   const { finish } = game;
   const { play } = useSound();
   const reducedMotion = useReducedMotion();
@@ -144,9 +144,8 @@ export default function DarumaGamePage() {
   }
 
   return <AdventureFrame title="톡! 톡! 달마치기" subtitle={isNumberMode ? numberCopy('맨 아래 블록의 숫자를 보고 같은 숫자를 눌러요.', 'Read the bottom block and tap the matching number.') : '같은 색 버튼을 찾아 달마의 블록을 하나씩 쏙 빼요.'}>
-    {game.state === 'ready' ? <AdventureIntro picture="star" title={isNumberMode ? numberCopy('같은 숫자를 찾아 달마를 지켜요!', 'Match the number to save Daruma!') : '같은 색을 찾아 달마를 지켜요!'} difficulty={difficulty} onDifficulty={setDifficulty} onStart={start}
+    {game.state === 'ready' ? <AdventureIntro title={isNumberMode ? numberCopy('같은 숫자를 찾아 달마를 지켜요!', 'Match the number to save Daruma!') : '같은 색을 찾아 달마를 지켜요!'} difficulty={difficulty} onDifficulty={setDifficulty} onStart={start}
       instructions={isNumberMode ? [numberCopy('맨 아래 블록의 숫자를 누르면 망치가 쳐내요.', 'Tap the number on the bottom block to knock it out.'), numberCopy(`${STAGES.length}곳 중 ${STAGES_PER_RUN}곳이 매번 새로 뽑혀요. 숫자 순서도 달라져요.`, `${STAGES_PER_RUN} of ${STAGES.length} places are picked each time. The number order changes too.`), numberCopy('스테이지마다 기회는 세 번! 모두 통과하면 성공이에요.', 'You get three chances per stage. Clear them all to win.')] : ['맨 아래 블록과 같은 색을 누르면 망치가 쳐내요.', `${STAGES.length}곳 중 ${STAGES_PER_RUN}곳이 매번 새로 뽑혀요. 순서와 블록 색도 달라져요.`, '스테이지마다 기회는 세 번! 모두 통과하면 성공이에요.']}>
-      <div className="daruma-intro-art" aria-hidden="true"><img src="/assets/illustrations/daruma.svg" alt="" />{[1, 2, 3].map((number) => <div key={number} className={`daruma-mini-block ${isNumberMode ? 'daruma-mini-block-number' : ''}`}>{isNumberMode ? number : null}</div>)}</div>
       <p className="text-center text-sm font-bold text-amber-800">{isNumberMode ? numberCopy(`${STAGES.length}곳 중 랜덤 ${STAGES_PER_RUN}스테이지 · ${level.blocks}개 블록부터 시작 · 시간 제한 없음`, `${STAGES_PER_RUN} random stages out of ${STAGES.length} · Start with ${level.blocks} blocks · No time limit`) : <>{STAGES.length}곳 중 랜덤 {STAGES_PER_RUN}스테이지 · {level.blocks}개 블록부터 시작 · 시간 제한 없음</>}</p>
     </AdventureIntro> : <section className="daruma-workshop">
       <div className="daruma-stage-heading" aria-label="스테이지 진행"><span>스테이지 {stageIndex + 1} / {stages.length}</span><strong>{stage?.name}</strong></div>
@@ -154,11 +153,11 @@ export default function DarumaGamePage() {
       <div className={`daruma-stage daruma-scene-${stage?.id} ${isNumberMode ? 'daruma-stage-numbers' : ''}`} aria-label={isNumberMode ? numberCopy('숫자 블록이 쌓인 달마', 'Daruma on numbered blocks') : '색깔 블록이 쌓인 달마'}>
         <div className="daruma-sun" aria-hidden="true" /><div className="daruma-cloud" aria-hidden="true" /><div className="daruma-platform" aria-hidden="true" />
         <motion.div className="daruma-tower" animate={reducedMotion ? { rotate: 0, x: 0 } : fallen ? { rotate: 65, x: 65, y: 30 } : hit && !hit.good ? { rotate: [0, -8, 8, -5, 0] } : { rotate: 0, x: 0, y: 0 }} transition={{ duration: 0.5 }}>
-          <motion.img layout={reducedMotion ? false : 'position'} src="/assets/illustrations/daruma.svg" alt="달마" className="daruma-doll" transition={{ type: 'spring', stiffness: 280, damping: 18 }} />
+          <motion.img layout={reducedMotion ? false : 'position'} src="/assets/toys/items/daruma.webp" alt="달마" className="daruma-doll" transition={{ type: 'spring', stiffness: 280, damping: 18 }} />
           <div role="list" aria-label="남은 블록" className="flex flex-col">{blocks.slice().reverse().map((block) => { const color = colorInfo(block.color); const isTarget = block.id === target?.id; return <motion.div layout={reducedMotion ? false : 'position'} key={block.id} role="listitem" aria-label={isNumberMode ? numberCopy(`${block.number}번 블록${isTarget ? ', 지금 제거할 블록' : ''}`, `Block ${block.number}${isTarget ? ', block to remove now' : ''}`) : `${color.label} 블록${isTarget ? ', 지금 제거할 블록' : ''}`} data-color={isNumberMode ? undefined : color.label} data-number={isNumberMode ? block.number : undefined} className={`daruma-block ${isNumberMode ? 'daruma-block-number' : ''} ${isTarget && !fallen ? 'daruma-block-target' : ''}`} style={{ backgroundColor: isNumberMode ? '#f3e6cc' : color.value }}><span>{isNumberMode ? block.number : color.label}</span></motion.div>; })}</div>
         </motion.div>
         <AnimatePresence>{hit?.good && !reducedMotion && <motion.div key={hit.id} className="daruma-block daruma-ejected" style={{ backgroundColor: isNumberMode ? '#f3e6cc' : colorInfo(hit.color).value }} initial={{ x: 0, y: 0, opacity: 1 }} animate={{ x: 250, y: -55, rotate: 24, opacity: 0 }} transition={{ delay: 0.1, duration: 0.4 }} />}</AnimatePresence>
-        {!finished && !stageCleared && <motion.img key={hit?.id ?? 'rest'} src="/assets/illustrations/daruma-mallet.svg" alt="달마 망치" className="daruma-mallet" data-striking={!!hit} initial={{ rotate: -25, x: 0 }} animate={hit && !reducedMotion ? { rotate: [-35, 25, -25], x: [0, 28, 0] } : { rotate: -25, x: 0 }} transition={{ duration: reducedMotion ? 0 : 0.32 }} />}
+        {!finished && !stageCleared && <motion.img key={hit?.id ?? 'rest'} src="/assets/toys/items/mallet.webp" alt="달마 망치" className="daruma-mallet" data-striking={!!hit} initial={{ rotate: -25, x: 0 }} animate={hit && !reducedMotion ? { rotate: [-35, 25, -25], x: [0, 28, 0] } : { rotate: -25, x: 0 }} transition={{ duration: reducedMotion ? 0 : 0.32 }} />}
         {hit?.good && <motion.span key={`burst-${hit.id}`} className="daruma-burst" initial={reducedMotion ? false : { scale: 0.6 }} animate={{ scale: 1 }}>쏙!</motion.span>}
         {paused && !finished && <div className="daruma-pause"><strong>달마도 잠깐 쉬는 중</strong><button className="adventure-primary" onClick={() => setPaused(false)}>이어서 하기</button></div>}
       </div>

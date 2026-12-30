@@ -1,0 +1,206 @@
+main[data-game=animal-playground] .adventure-page { max-width: 1120px; padding-block: 6px 16px; gap: 8px; }
+main[data-game=animal-playground] .adventure-heading { padding-block: 0; }
+main[data-game=animal-playground] .adventure-eyebrow { display: none; }
+.sticker-studio {
+  color: var(--toy-ink);
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.sticker-studio button { font-weight: 750; }
+.sticker-studio button:disabled { opacity: .44; }
+.sticker-studio button:focus-visible { outline-offset: -3px; }
+.landscape-picker {
+  flex: 1;
+  display: flex;
+  overflow-x: auto;
+  gap: 6px;
+  padding: 4px 2px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #c2acdc transparent;
+}
+.landscape-picker button {
+  scroll-snap-align: start;
+  flex: 1 0 70px;
+  font-size: 13px;
+  line-height: 1.25;
+  background: white;
+  border-radius: 15px;
+  padding: 4px 4px 5px;
+  box-shadow: 0 3px #e4dbd1;
+}
+.landscape-picker :is(img,.blank-paper) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5/3;
+  border-radius: 11px;
+  margin-bottom: 5px;
+  border: 1px solid #56456712;
+}
+.landscape-picker button[aria-pressed=true] { background: #177c72; color: white; box-shadow: 0 3px #146058; }
+.sticker-workspace { display: grid; grid-template-columns: minmax(0,1.95fr) minmax(318px,1fr); align-items: start; gap: 16px; }
+.sticker-easel, .sticker-tray {
+  min-width: 0;
+  padding: 8px;
+  background: #fff;
+  border-radius: 26px;
+  box-shadow: var(--toy-shadow);
+}
+.sticker-picture {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 5/3;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px #ede7e0;
+}
+.sticker-landscape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.placed-sticker, .sticker-ghost {
+  position: absolute;
+  aspect-ratio: 1;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  border-radius: 24%;
+}
+.sticker-ghost { position: fixed; pointer-events: none; z-index: 100; opacity: .9; }
+.placed-sticker span, .placed-sticker img, .sticker-ghost img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.placed-sticker img, .sticker-ghost img {
+  filter: drop-shadow(1px 0 white) drop-shadow(-1px 0 white)
+    drop-shadow(0 1px white) drop-shadow(0 -1px white) drop-shadow(0 3px 2px #31204733);
+}
+main[data-game] .placed-sticker { cursor: grab; }
+.placed-sticker[aria-pressed=true] {
+  outline: 2px dashed #3f337c;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 3px white;
+}
+.sticker-tools, .sticker-tabs { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; }
+.sticker-tools { padding-top: 8px; }
+.sticker-tools button, .sticker-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 14px;
+  border-radius: 13px;
+  min-height: 46px;
+  color: #4e4679;
+  background: #f3effb;
+}
+.sticker-tools b { font: 800 22px/1 system-ui; }
+.sticker-tools .sticker-remove { color: #b32d4b; background: #ffecf1; }
+.sticker-tray { display: flex; flex-direction: column; padding: 10px; gap: 8px; align-self: stretch; }
+.sticker-tabs button { flex-direction: column; gap: 2px; padding: 5px 0; font-size: 12px; background: #f9f6ff; }
+.sticker-tabs button[aria-pressed=true] { background: #e5defc; box-shadow: inset 0 0 0 2px #8b74d5; color: #4f3486; }
+.sticker-tabs img { width: 30px; height: 30px; object-fit: contain; }
+.sticker-sheet { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); grid-template-rows: repeat(3,1fr); gap: 6px; flex: 1; }
+main[data-game] .sticker-sheet button {
+  position: relative;
+  min-height: 56px;
+  border-radius: 16px;
+  background: #fff8e9;
+  box-shadow: inset 0 -3px #f6ebdb;
+  touch-action: none;
+  cursor: grab;
+}
+.sticker-sheet img { position: absolute; inset: 7%; width: 86%; height: 86%; object-fit: contain; filter: drop-shadow(0 2px 1px #744e4026); }
+.sticker-pages, .sticker-note, .sticker-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sticker-pages { font-size: 14px; color: #645285; }
+.sticker-pages button { font: 700 29px/1 system-ui; width: 52px; height: 42px; border-radius: 15px; background: #f1ecff; }
+.sticker-actions { justify-content: start; }
+.sticker-actions button:not(.adventure-primary) {
+  padding: 6px 17px;
+  min-height: 46px;
+  font-size: 14px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 3px #e5dad4;
+}
+.sticker-actions button[aria-pressed=true] { background: #d2f6e9; }
+.sticker-actions .adventure-primary {
+  margin-left: auto;
+  padding: 9px 30px;
+  min-height: 48px;
+  font: 400 20px/1.24 var(--toy-title);
+}
+.sticker-note { font-size: 13px; color: #626380; padding-inline: 5px; }
+.sticker-note a { color: #624799; font-weight: 750; flex-shrink: 0; padding-block: 7px; }
+@media(hover:hover) {
+  .sticker-sheet button:not(:disabled):hover img { transform: scale(1.09); }
+  .sticker-studio button:not(.placed-sticker,:disabled):hover { filter: brightness(.95); }
+}
+@media(max-width: 920px) {
+  .sticker-workspace { gap: 10px; }
+  .sticker-tools button { flex-direction: column; gap: 2px; font-size: 12px; }
+  .sticker-easel { align-self: center; }
+}
+@media(max-width: 799px) {
+  main[data-game=animal-playground] .adventure-page { max-width: 610px; }
+  .sticker-workspace { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .sticker-studio { gap: 10px; }
+  .sticker-easel, .sticker-tray { padding: 5px; border-radius: 22px; }
+  .sticker-tray { gap: 6px; }
+  .sticker-tools { padding-top: 5px; }
+  .sticker-sheet { grid-template-columns: repeat(6,minmax(0,1fr)); grid-template-rows: repeat(2,1fr); gap: 4px; }
+  main[data-game] .sticker-sheet button { min-height: unset; aspect-ratio: 1; border-radius: 12px; }
+  .sticker-tabs img { width: 26px; height: 26px; }
+  .sticker-tabs button { padding-block: 3px; }
+  .sticker-pages button { height: 38px; }
+  .sticker-pages { font-size: 13px; }
+  .landscape-picker button { font-size: 12px; flex-basis: 69px; }
+  .sticker-actions { gap: 5px; }
+  .sticker-actions button:not(.adventure-primary) { font-size: 13px; padding-inline: 10px; }
+  .sticker-actions .adventure-primary { padding-inline: 14px; font-size: 17px; }
+  .sticker-note { font-size: 12px; }
+}
+@media(max-width: 520px) {
+  main[data-game=animal-playground] .adventure-heading p { font-size: 12px; }
+  main[data-game=animal-playground] .adventure-back { font-size: 12px; padding: 6px 10px; }
+}
+@media(max-width: 364px) {
+  .sticker-tabs button, .sticker-tools button { font-size: 10px; }
+  .sticker-actions button:not(.adventure-primary) { font-size: 12px; padding-inline: 6px; }
+  .sticker-actions .adventure-primary { font-size: 15px; padding-inline: 8px; }
+}
+.landscape-row { display: flex; align-items: center; gap: 3px; }
+.landscape-scroll {
+  display: none;
+  width: 34px;
+  height: 54px;
+  border-radius: 14px;
+  font: 700 26px/1 system-ui;
+  color: #594e84;
+  background: #fff;
+  box-shadow: 0 3px #e8dfd6;
+}
+@media(max-width: 989px) {
+  .landscape-scroll { display: block; }
+  .landscape-picker { scrollbar-width: none; }
+}
+@media(max-width: 520px) {
+  main[data-game=animal-playground] .adventure-page .adventure-heading::before { display: none; }
+  .sticker-studio { gap: 8px; }
+  .landscape-picker button { flex-basis: 64px; padding: 3px; }
+  .landscape-picker :is(img, .blank-paper) { margin-bottom: 2px; }
+  .sticker-sheet { gap: 3px; }
+  .sticker-studio .sticker-actions button { min-height: 44px; }
+}

@@ -1,3 +1,4 @@
+import { useCheckpoint } from '@/hooks/use-checkpoint';
 import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -50,7 +51,8 @@ function generateQuestions(total: number): CompareQuestion[] {
 
 export default function NumberCompareGamePage() {
   const navigate = useNavigate();
-  const { state: gameState, start, addScore, wrongAnswer, finish, reset, score, calculateStars, earnedStickers } = useGameLogic({ gameId: 'number-compare' });
+  const game = useGameLogic({ gameId: 'number-compare' });
+  const { state: gameState, start, addScore, wrongAnswer, finish, reset, score, calculateStars, earnedStickers } = game;
   const { play } = useSound();
 
   const [questions, setQuestions] = useState<CompareQuestion[]>([]);
@@ -71,6 +73,11 @@ export default function NumberCompareGamePage() {
     if (gameState === 'ready') startGame();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useCheckpoint(game, { questions, currentQ }, saved => {
+    setQuestions(saved.questions);
+    setCurrentQ(saved.currentQ);
+  }, feedback === null);
 
   const handlePick = useCallback((value: number) => {
     if (feedback !== null) return;
@@ -93,7 +100,7 @@ export default function NumberCompareGamePage() {
       }, 1100);
     } else {
       setFeedback('wrong');
-      wrongAnswer();
+      wrongAnswer({ prompt: q.mode === 'bigger' ? '더 큰 수는?' : '더 작은 수는?', english:q.mode === 'bigger' ? 'Which is larger?' : 'Which is smaller?', options:[String(q.left),String(q.right)], answer:String(q.answer) });
       setTimeout(() => {
         setFeedback(null);
         setSelected(null);
@@ -138,7 +145,7 @@ export default function NumberCompareGamePage() {
     <div className="flex flex-col gap-5 px-4 pb-6 pt-2">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-games">큰 수 찾기</h2>
+        <h2 className="toy-title text-xl font-bold text-games">큰 수 찾기</h2>
         <span className="text-sm font-medium text-text-medium">{currentQ + 1} / {questions.length}</span>
       </div>
 

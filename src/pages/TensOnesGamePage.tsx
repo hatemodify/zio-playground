@@ -1,9 +1,11 @@
+import { useCheckpoint } from '@/hooks/use-checkpoint';
+import { mathCard } from '@/lib/practice';
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { AdventureFrame, AdventureIntro, RoundProgress, type Difficulty } from '@/components/games/AdventureFrame';
 import Picture from '@/components/games/Picture';
 import { RewardCelebration } from '@/components/features';
-import { useGameLogic } from '@/hooks/use-game-logic';
+import { recommendedDifficulty, useGameLogic } from '@/hooks/use-game-logic';
 import { useSound } from '@/hooks/use-sound';
 import { getGameConfig } from '@/data/game-configs';
 import { shuffled } from '@/data/picture-content';
@@ -66,7 +68,7 @@ function EggTray({ tens, ones, cumulative }: { tens: number; ones: number; cumul
 }
 
 export default function TensOnesGamePage() {
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
+  const [difficulty, setDifficulty] = useState<Difficulty>(() => recommendedDifficulty('tens-ones'));
   const [rounds, setRounds] = useState<Round[]>([]);
   const [index, setIndex] = useState(0);
   const [tens, setTens] = useState(0);
@@ -77,7 +79,7 @@ export default function TensOnesGamePage() {
   const [message, setMessage] = useState('');
   const [showReward, setShowReward] = useState(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const game = useGameLogic({ gameId: 'tens-ones', category: 'numbers' });
+  const game = useGameLogic({ difficulty, gameId: 'tens-ones', category: 'numbers' });
   const { finish } = game;
   const { play } = useSound();
   const max = RANGES[difficulty];
@@ -88,6 +90,16 @@ export default function TensOnesGamePage() {
   const built = tens * 10 + ones;
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  useCheckpoint(game, { difficulty, rounds, index, tens, ones, hadError, message }, saved => {
+    setDifficulty(saved.difficulty);
+    setRounds(saved.rounds);
+    setIndex(saved.index);
+    setTens(saved.tens);
+    setOnes(saved.ones);
+    setHadError(saved.hadError);
+    setMessage(saved.message);
+  }, reveal===null);
 
   function start() {
     if (timer.current) clearTimeout(timer.current);
@@ -111,7 +123,7 @@ export default function TensOnesGamePage() {
     }, REVEAL_MS);
   }
   function fail(text: string) {
-    setHadError(true); setShakes((count) => count + 1); game.wrongAnswer(); setMessage(text);
+    setHadError(true); setShakes((count) => count + 1); game.wrongAnswer(mathCard(`${Math.floor(round.value/10)} × 10 + ${round.value%10} = ?`, round.value, round.options)); setMessage(text);
   }
 
   function answer(value: number) {
@@ -152,7 +164,7 @@ export default function TensOnesGamePage() {
   }
 
   return <AdventureFrame title="또리의 달걀 농장" subtitle="10개씩 묶음과 낱개로 수를 읽고 만들어요.">
-    {game.state === 'ready' ? <AdventureIntro picture="egg" title="달걀을 10개씩 묶어 세어 볼까요?" difficulty={difficulty} onDifficulty={setDifficulty} onStart={start}
+    {game.state === 'ready' ? <AdventureIntro title="달걀을 10개씩 묶어 세어 볼까요?" difficulty={difficulty} onDifficulty={setDifficulty} onStart={start}
       instructions={['달걀 10개가 모이면 한 상자에 담겨요.', '읽기에서는 상자와 낱개를 세어 수를 골라요.', '만들기에서는 상자와 낱개를 눌러 수를 만들어요.']}>
       <p className="mt-4 text-center text-sm font-bold text-teal-800">{questionCount}문제 · 11부터 {max}까지 · 시간 제한 없음</p>
     </AdventureIntro> : finished ? <section className="adventure-intro text-center">

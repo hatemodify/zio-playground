@@ -1,4 +1,5 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useCheckpoint } from '@/hooks/use-checkpoint';
+import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import Button from '@/components/ui/Button';
@@ -47,7 +48,8 @@ export default function MemorySequenceGamePage() {
   const { play } = useSound();
 
   const [category, setCategory] = useState<LearningCategory>('numbers');
-  const { state, score, start, addScore, wrongAnswer, finish, calculateStars, earnedStickers } = useGameLogic({ gameId: 'memory-sequence', category });
+  const game = useGameLogic({ gameId: 'memory-sequence', category });
+  const { state, score, start, addScore, wrongAnswer, finish, calculateStars, earnedStickers } = game;
 
   const TOTAL_ROUNDS = 5;
   const [rounds, setRounds] = useState<MemoryRound[]>([]);
@@ -57,9 +59,14 @@ export default function MemorySequenceGamePage() {
   const [userInput, setUserInput] = useState<string[]>([]);
   const [roundCorrect, setRoundCorrect] = useState<boolean | null>(null);
   const [showReward, setShowReward] = useState(true);
-  const scoreRef = useRef(0);
 
   const currentRound = rounds[roundIdx];
+
+  useCheckpoint(game, { category, rounds, roundIdx }, saved => {
+    setCategory(saved.category);
+    setRounds(saved.rounds);
+    setRoundIdx(saved.roundIdx);
+  }, phase !== 'result');
 
   const handleStart = useCallback(() => {
     const r = generateRounds(category, TOTAL_ROUNDS);
@@ -69,7 +76,6 @@ export default function MemorySequenceGamePage() {
     setShowingIdx(-1);
     setUserInput([]);
     setRoundCorrect(null);
-    scoreRef.current = 0;
     start(TOTAL_ROUNDS);
   }, [category, start]);
 
@@ -79,20 +85,21 @@ export default function MemorySequenceGamePage() {
 
     const seq = currentRound.sequence;
     let idx = 0;
+    let timer: ReturnType<typeof setTimeout>;
     setShowingIdx(-1);
 
     const showNext = () => {
       if (idx < seq.length) {
         setShowingIdx(idx);
         idx++;
-        setTimeout(showNext, 800);
+        timer = setTimeout(showNext, 800);
       } else {
         setShowingIdx(-1);
-        setTimeout(() => setPhase('input'), 400);
+        timer = setTimeout(() => setPhase('input'), 400);
       }
     };
 
-    const timer = setTimeout(showNext, 500);
+    timer = setTimeout(showNext, 500);
     return () => clearTimeout(timer);
   }, [state, phase, currentRound, roundIdx]);
 
@@ -107,10 +114,10 @@ export default function MemorySequenceGamePage() {
 
     if (!isCorrectSoFar) {
       // Wrong answer for this round
-      play('wrong');
       setRoundCorrect(false);
       setPhase('result');
-      wrongAnswer();
+      wrongAnswer({ prompt:currentRound.sequence.join(' · ') + ' → ' + (expectedIdx+1) + '번째는?',
+        options:currentRound.displayItems, answer:currentRound.sequence[expectedIdx] });
 
       setTimeout(() => {
         if (roundIdx < TOTAL_ROUNDS - 1) {
@@ -119,7 +126,7 @@ export default function MemorySequenceGamePage() {
           setUserInput([]);
           setRoundCorrect(null);
         } else {
-          finish(scoreRef.current);
+          finish();
         }
       }, 1500);
       return;
@@ -131,7 +138,6 @@ export default function MemorySequenceGamePage() {
       setRoundCorrect(true);
       setPhase('result');
       addScore(1);
-      scoreRef.current += 1;
 
       setTimeout(() => {
         if (roundIdx < TOTAL_ROUNDS - 1) {
@@ -140,7 +146,7 @@ export default function MemorySequenceGamePage() {
           setUserInput([]);
           setRoundCorrect(null);
         } else {
-          finish(scoreRef.current);
+          finish();
         }
       }, 1500);
     } else {
@@ -155,7 +161,7 @@ export default function MemorySequenceGamePage() {
   return (
     <div className="flex flex-col gap-4 px-4 pb-6 pt-2">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-games">순서 기억하기</h1>
+        <h1 className="toy-title text-2xl font-bold text-games">순서 기억하기</h1>
         <Button variant="ghost" size="sm" onClick={() => navigate('/games')}>
           돌아가기
         </Button>
@@ -163,7 +169,7 @@ export default function MemorySequenceGamePage() {
 
       {state === 'ready' && (
         <motion.div
-          className="flex flex-col items-center gap-6 py-8"
+          className="flex flex-col items-center gap-5 py-3"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
         >
@@ -183,7 +189,7 @@ export default function MemorySequenceGamePage() {
           </div>
 
           <div className="flex flex-col items-center gap-3 rounded-2xl bg-bg-soft p-6">
-            <span className="text-6xl">🧠</span>
+            <div className="memory-stage" aria-hidden="true" />
             <p className="text-lg font-bold text-text-dark">순서를 기억하세요!</p>
             <p className="text-center text-sm text-text-medium">
               글자가 하나씩 나타나요. 순서를 기억하고 따라 눌러보세요!

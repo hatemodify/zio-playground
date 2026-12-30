@@ -1,0 +1,15 @@
+{
+  "rewrites": [
+    { "source": "/onboarding", "destination": "/index.html" },
+    { "source": "/numbers/:path*", "destination": "/index.html" },
+    { "source": "/hangul/:path*", "destination": "/index.html" },
+    { "source": "/english/:path*", "destination": "/index.html" },
+    { "source": "/shapes/:path*", "destination": "/index.html" },
+    { "source": "/games/:path*", "destination": "/index.html" },
+    { "source": "/journey", "destination": "/index.html" },
+    { "source": "/gallery", "destination": "/index.html" },
+    { "source": "/practice", "destination": "/index.html" },
+    { "source": "/stickers", "destination": "/index.html" },
+    { "source": "/settings", "destination": "/index.html" }
+  ]
+}

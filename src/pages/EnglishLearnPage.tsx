@@ -1,7 +1,7 @@
 import Picture from '@/components/games/Picture';
 import SpeakButton from '@/components/ui/SpeakButton';
 import { hasPicture, pictureName } from '@/data/picture-content';
-import { voiceId } from '@/data/voice-lines';
+import { lessonClip, voiceId } from '@/data/voice-lines';
 import { useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -52,6 +52,7 @@ export default function EnglishLearnPage() {
         id={item.id}
         character={item.uppercase}
         category="english"
+        reading={picture ? [voiceId.letter(item.uppercase), lessonClip('en', picture, item.word)] : voiceId.letter(item.uppercase)}
         onNext={currentIndex < ENGLISH_DATA.length - 1 ? handleNext : undefined}
         onPrev={currentIndex > 0 ? handlePrev : undefined}
         topContent={
@@ -82,7 +83,7 @@ export default function EnglishLearnPage() {
               <span className="font-display text-lg font-bold text-text-dark">{item.word}</span>
               <span className="text-sm text-text-medium">{item.wordKorean}</span>
             </div>
-            {picture && <SpeakButton clip={voiceId.word('en', picture)} label={`${item.word} 듣기`} />}
+            {picture && <SpeakButton clip={lessonClip('en', picture, item.word)} label={`${item.word} 듣기`} />}
           </div>
         }
       />

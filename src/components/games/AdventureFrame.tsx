@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import Picture from './Picture';
-import type { PictureId } from '@/data/picture-content';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 const DIFFICULTIES = [
@@ -22,11 +20,11 @@ export function AdventureFrame({ title, subtitle, children }: { title: string; s
   </div>;
 }
 
-export function AdventureIntro({ picture, title, instructions, difficulty, onDifficulty, onStart, children, showDifficulty = true }:
-  { picture: PictureId; title: string; instructions: string[]; difficulty: Difficulty; onDifficulty: (value: Difficulty) => void; onStart: () => void; children?: ReactNode; showDifficulty?: boolean }) {
+export function AdventureIntro({ title, instructions, difficulty, onDifficulty, onStart, children, showDifficulty = true }:
+  { title: string; instructions: string[]; difficulty: Difficulty; onDifficulty: (value: Difficulty) => void; onStart: () => void; children?: ReactNode; showDifficulty?: boolean }) {
   return <section className="adventure-intro">
-    <div className="scene-meadow adventure-intro-scene flex min-h-52 flex-col items-center justify-center gap-4 rounded-3xl p-4 sm:flex-row sm:gap-6 sm:p-6">
-      <div className="adventure-intro-friends" aria-hidden="true"><img src="/assets/illustrations/ddori-adventure.svg" alt="" className="adventure-intro-ddori" /><Picture id={picture} className="adventure-intro-friend" /></div>
+    <div className="adventure-intro-scene flex min-h-52 flex-col items-center justify-center gap-4 rounded-3xl p-4 sm:flex-row sm:gap-6 sm:p-6">
+      <div className="adventure-intro-friends" aria-hidden="true" />
       <div className="adventure-instructions w-full max-w-md rounded-3xl p-5">
         <h2 className="text-xl font-extrabold">{title}</h2>
         <ol className="mt-3 space-y-2 text-sm text-slate-600">{instructions.map((text, i) => <li key={text}>{i + 1}. {text}</li>)}</ol>

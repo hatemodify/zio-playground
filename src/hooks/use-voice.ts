@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { soundManager } from '@/lib/sound-manager';
 import { useSettingsStore } from '@/stores/settings-store';
 import { voiceClipUrl } from '@/data/voice-lines';
@@ -42,4 +42,23 @@ export function useVoice({ always = false }: { always?: boolean } = {}): UseVoic
   const stop = useCallback(() => soundManager.stopVoice(), []);
 
   return { enabled, speak, preload, stop };
+}
+
+/** One automatic reading per lesson or question, opt-in for each child. */
+export function useAutoVoice(clip?: string | string[], onFailure?: () => void) {
+  const autoRead = useSettingsStore(s => s.autoRead);
+  const { enabled, speak, stop } = useVoice();
+  const onError = useRef(onFailure);
+  onError.current = onFailure;
+  const key = Array.isArray(clip) ? clip.join(' ') : clip;
+  useEffect(() => {
+    if (!key) return;
+    let active = true;
+    if (autoRead && enabled) {
+      void speak(key.split(' ')).then(ok => {
+        if (active && !ok) onError.current?.();
+      });
+    }
+    return () => { active = false; stop(); };
+  }, [autoRead, enabled, key, speak, stop]);
 }

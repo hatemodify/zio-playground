@@ -72,6 +72,7 @@ class SoundManager {
   private volume = 0.8;
   private unlocked = false;
   private clips = new Map<string, Promise<AudioBuffer | null>>();
+  private voiceRequest = 0;
   private voiceSources: AudioBufferSourceNode[] = [];
 
   private getContext(): AudioContext | null {
@@ -117,11 +118,14 @@ class SoundManager {
     const cached = this.clips.get(url);
     if (cached) return cached;
     const ctx = this.getContext();
-    const loading = !ctx ? Promise.resolve(null)
-      : fetch(url)
+    if (!ctx) return Promise.resolve(null);
+    const abort = new AbortController();
+    const timeout = setTimeout(() => abort.abort(), 8000);
+    const loading = fetch(url, { signal: abort.signal })
         .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(`${response.status} ${url}`))))
         .then((bytes) => ctx.decodeAudioData(bytes))
-        .catch((error: unknown) => { console.warn('voice clip failed', url, error); this.clips.delete(url); return null; });
+        .catch((error: unknown) => { console.warn('voice clip failed', url, error); this.clips.delete(url); return null; })
+        .finally(() => clearTimeout(timeout));
     this.clips.set(url, loading);
     return loading;
   }
@@ -147,15 +151,20 @@ class SoundManager {
    */
   async playClips(urls: string[]): Promise<boolean> {
     const ctx = this.getContext();
-    if (!ctx || urls.length === 0) return false;
+    if (!ctx || urls.length === 0 || this.volume === 0) return false;
+    this.stopVoice();
+    const request = this.voiceRequest;
     // Decoding works on a suspended context too, so the clips are warm for the next try.
     const [buffers] = await Promise.all([
       Promise.all(urls.map((url) => this.loadClip(url))),
-      ctx.state === 'suspended' ? ctx.resume().catch(() => {}) : Promise.resolve(),
+      ctx.state === 'suspended'
+        ? Promise.race([ctx.resume().catch(() => {}), new Promise<void>(resolve => setTimeout(resolve, 1500))])
+        : Promise.resolve(),
     ]);
     const ready = buffers.filter((buffer): buffer is AudioBuffer => buffer !== null);
-    if (ready.length === 0 || ctx.state !== 'running') return false;
-    this.stopVoice();
+    // Stale requests are deliberately cancelled, so callers need no error hint.
+    if (request !== this.voiceRequest) return true;
+    if (ready.length !== urls.length || ctx.state !== 'running') return false;
     try {
       const gain = ctx.createGain();
       gain.gain.value = this.volume;
@@ -178,6 +187,7 @@ class SoundManager {
   }
 
   stopVoice(): void {
+    this.voiceRequest++;
     for (const source of this.voiceSources) {
       try { source.stop(); } catch { /* already stopped */ }
     }

@@ -1,3 +1,4 @@
+import { picturePath } from '../src/data/picture-content';
 import { test, expect, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -82,7 +83,7 @@ for (const [theme, picture] of [['boy', 'light-plane'], ['girl', 'fox']] as cons
     const earned = page.getByTestId('earned-stickers');
     await expect(earned).toBeVisible();
     const image = earned.getByRole('img', { name: 'C' });
-    await expect(image).toHaveAttribute('src', new RegExp(`${picture}\\.svg$`));
+    await expect(image).toHaveAttribute('src', picturePath(picture));
     await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
   });
 }

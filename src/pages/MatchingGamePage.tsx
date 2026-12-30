@@ -1,7 +1,8 @@
+import { useCheckpoint } from '@/hooks/use-checkpoint';
 import Picture from '@/components/games/Picture';
 import { PICTURE_WORDS, shuffled, type PictureId } from '@/data/picture-content';
 import { useState, useCallback, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import Button from '@/components/ui/Button';
 import { CharacterDdori, RewardCelebration } from '@/components/features';
@@ -33,8 +34,10 @@ export default function MatchingGamePage() {
   const navigate = useNavigate();
   const { play } = useSound();
 
-  const [category, setCategory] = useState<LearningCategory>('numbers');
-  const { state: gameState, start, addScore, finish, reset, score, calculateStars, earnedStickers } = useGameLogic({ gameId: 'matching', category });
+  const [params] = useSearchParams();
+  const [category, setCategory] = useState<LearningCategory>(params.get('category') === 'hangul' ? 'hangul' : 'numbers');
+  const game = useGameLogic({ gameId: 'matching', category });
+  const { state: gameState, start, addScore, finish, reset, score, calculateStars, earnedStickers } = game;
   const [cards, setCards] = useState<CardItem[]>([]);
   const [flipped, setFlipped] = useState<Set<string>>(new Set());
   const [matched, setMatched] = useState<Set<string>>(new Set());
@@ -61,6 +64,15 @@ export default function MatchingGamePage() {
       startGame();
     }
   }, [gameState, startGame]);
+
+  useCheckpoint(game, { category, cards, flipped: [...flipped], matched: [...matched], selected, moves }, saved => {
+    setCategory(saved.category);
+    setCards(saved.cards);
+    setFlipped(new Set(saved.flipped));
+    setMatched(new Set(saved.matched));
+    setSelected(saved.selected);
+    setMoves(saved.moves);
+  }, !isChecking);
 
   const handleCardClick = useCallback((cardId: string) => {
     if (isChecking || flipped.has(cardId) || matched.has(cardId)) return;
@@ -146,7 +158,7 @@ export default function MatchingGamePage() {
     <div className="flex flex-col gap-4 px-4 pb-6 pt-2">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-games">글자-이미지 매칭</h2>
+        <h2 className="toy-title text-xl font-bold text-games">글자-이미지 매칭</h2>
         <span className="text-sm font-medium text-text-medium">시도: {moves}</span>
       </div>
 
@@ -155,6 +167,7 @@ export default function MatchingGamePage() {
         {(['numbers', 'hangul', 'english'] as LearningCategory[]).map((cat) => (
           <button
             key={cat}
+            aria-pressed={category === cat}
             className={cn(
               'flex-1 rounded-xl py-2 text-sm font-bold transition-all touch-manipulation',
               category === cat ? 'bg-games text-white shadow-button' : 'bg-games/10 text-text-medium',
@@ -197,7 +210,7 @@ export default function MatchingGamePage() {
                   {card.picture ? <span className="flex flex-wrap justify-center gap-0.5" aria-label={card.content}>{Array.from({ length: card.quantity ?? 1 }, (_, i) => <Picture key={i} id={card.picture!} className={(card.quantity ?? 1) > 1 ? 'h-6 w-6 sm:h-9 sm:w-9' : 'h-16 w-16 sm:h-20 sm:w-20'} />)}</span> : card.content}
                 </span>
               ) : (
-                <span className="text-2xl text-games/40">?</span>
+                <span className="flip-back">?</span>
               )}
             </motion.button>
           );

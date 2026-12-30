@@ -6,6 +6,7 @@ import ErrorFallback from './ErrorFallback';
 import { useSession } from '@/hooks/use-session';
 import { useLandscapeTablet } from '@/hooks/use-media-query';
 import { soundManager } from '@/lib/sound-manager';
+import { playScene } from '@/data/play-scenes';
 import { cn } from '@/lib/cn';
 
 interface ErrorBoundaryProps {
@@ -54,7 +55,10 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 export default function AppLayout() {
   useSession();
   const { pathname } = useLocation();
+  const gameId = pathname.match(/^\/games\/([^/]+)\/?$/)?.[1];
+  const scene = gameId ? playScene(gameId) : undefined;
   const isLandscape = useLandscapeTablet();
+  useEffect(() => () => soundManager.stopVoice(), [pathname]);
   const showBack = !TAB_PATHS.includes(pathname.replace(/(.)\/$/, '$1'));
 
   // iOS Safari and Android WebViews keep the AudioContext muted until it's
@@ -95,7 +99,7 @@ export default function AppLayout() {
     >
       {!isLandscape && <TopBar showBack={showBack} />}
       {isLandscape && <BottomNav landscape />}
-      <main className="flex flex-1 flex-col overflow-y-auto">
+      <main data-game={scene ? gameId : undefined} style={scene?.style} className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         {isLandscape && <TopBar compact showBack={showBack} />}
         <ErrorBoundary key={pathname}>
           <Outlet />

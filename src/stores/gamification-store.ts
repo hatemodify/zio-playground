@@ -1,3 +1,4 @@
+import { profileKey } from '@/lib/profiles';
 import { earnedMilestones } from '@/lib/sticker-rules';
 import { localDate } from '@/lib/local-date';
 import { STAGE_COUNT } from '@/lib/block-pop';
@@ -164,11 +165,11 @@ export const useGamificationStore = create<GamificationState>()(
       getBestGameRecord: (gameId) => {
         const records = get().gameRecords.filter((r) => r.gameId === gameId);
         if (records.length === 0) return undefined;
-        return records.reduce((best, r) => (r.score > best.score ? r : best));
+        return records.reduce((best, r) => (r.stars > best.stars || (r.stars === best.stars && r.score > best.score) ? r : best));
       },
     }),
     {
-      name: 'kidsedu-gamification',
+      name: profileKey('gamification'),
       version: 1,
     },
   ) as unknown as StateCreator<GamificationState, [], []>,

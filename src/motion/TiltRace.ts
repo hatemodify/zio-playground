@@ -27,6 +27,7 @@ function loadCar(color: 'blue' | 'red' | 'green') {
 export class TiltRace {
   private ctx: CanvasRenderingContext2D;
   private sprites = { blue: loadCar('blue'), red: loadCar('red'), green: loadCar('green') };
+  private village = new Image();
   private phase: RacePhase = 'ready';
   private distance = 0;
   private score = 0;
@@ -57,6 +58,7 @@ export class TiltRace {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('레이싱 화면을 준비할 수 없습니다.');
     this.ctx = ctx;
+    this.village.src = '/assets/toys/items/street.webp';
     this.onEvent = onEvent;
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
@@ -207,6 +209,12 @@ export class TiltRace {
       ctx.beginPath(); ctx.moveTo(x, HORIZON + 22); ctx.lineTo(x + 70, 66 + (x % 3) * 8); ctx.lineTo(x + 150, HORIZON + 22); ctx.fill();
     }
     ctx.fillStyle = '#8bd2a0'; ctx.fillRect(0, HORIZON + 17, WIDTH, HEIGHT);
+    if (this.village.naturalWidth) {
+      const width = WIDTH * .46;
+      for (const x of [-width * .12, WIDTH - width * .88]) {
+        ctx.drawImage(this.village, x, HORIZON + 22 - width * 260 / 1200, width, width * 260 / 1200);
+      }
+    }
     ctx.fillStyle = '#70c997';
     for (let index = 0; index < 7; index++) {
       const depth = (index / 7 + this.distance / 120) % 1;

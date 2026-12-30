@@ -79,16 +79,7 @@ function TopBar({
         ) : !compact ? (
           /* Mascot avatar */
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-yellow shadow-sm">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="10" r="8" fill="#FFD93D" />
-              <circle cx="9" cy="8" r="1.5" fill="#2D3436" />
-              <circle cx="15" cy="8" r="1.5" fill="#2D3436" />
-              <circle cx="9" cy="7.2" r="0.6" fill="white" />
-              <circle cx="15" cy="7.2" r="0.6" fill="white" />
-              <path d="M9 13 Q12 16 15 13" stroke="#2D3436" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-              <circle cx="7" cy="5" r="3" fill="#FFD93D" />
-              <circle cx="17" cy="5" r="3" fill="#FFD93D" />
-            </svg>
+            <img src="/assets/toys/items/bear.webp" width="34" height="34" alt="" />
           </div>
         ) : null}
 

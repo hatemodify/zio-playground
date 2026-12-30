@@ -1,3 +1,6 @@
+import { picturePath } from '@/data/picture-content';
+import { readArt, saveArt } from '@/lib/gallery';
+import { useSettingsStore } from '@/stores/settings-store';
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '@/components/ui/Button';
@@ -22,7 +25,7 @@ const COLORS = [
   { name: '흰색', value: '#FFFFFF' },
 ];
 
-const STAMPS = [{ id: 'cat', name: '고양이' }, { id: 'butterfly', name: '나비' }, { id: 'turtle', name: '거북이' }, { id: 'rocket', name: '로켓' }, { id: 'sunflower', name: '해바라기' }, { id: 'rainbow', name: '무지개' }];
+const STAMPS = [{ id: 'cat', name: '고양이' }, { id: 'butterfly', name: '나비' }, { id: 'turtle', name: '거북이' }, { id: 'rocket', name: '로켓' }, { id: 'sunflower', name: '해바라기' }, { id: 'rainbow', name: '무지개' }] as const;
 
 const BRUSH_SIZES = [4, 8, 16, 24];
 
@@ -32,6 +35,24 @@ const MAX_BACKING = 2400;
 
 export default function FreeDrawGamePage() {
   const navigate = useNavigate();
+  const en = useSettingsStore(s=>s.language==='en');
+  const [notice,setNotice] = useState('');
+  const [background,setBackground] = useState<HTMLImageElement | null>(null);
+  const [loading,setLoading] = useState(!!new URLSearchParams(location.search).get('art'));
+  useEffect(()=>{
+    const id = new URLSearchParams(location.search).get('art');
+    if (!id) return;
+    let active = true;
+    void readArt(id).then(async item=>{
+      if (!item || item.kind === 'color' || item.kind === 'stickers') throw new Error();
+      const img = new Image();
+      img.src = item.image;
+      await img.decode();
+      if (active) setBackground(img);
+    }).catch(()=>{if(active) setNotice(en?'Unable to open picture':'작품을 열 수 없어요.');})
+      .finally(()=>{if(active) setLoading(false);});
+    return ()=>{ active=false; };
+  },[en]);
   const { play } = useSound();
   const { completeGame } = useGamificationStore();
 
@@ -49,7 +70,7 @@ export default function FreeDrawGamePage() {
   useEffect(() => {
     let active = true;
     STAMPS.forEach(({ id }) => {
-      const image = new Image(); image.src = `/assets/twemoji/${id}.svg`;
+      const image = new Image(); image.src = picturePath(id);
       image.decode().then(() => { if (active) setStampImages((old) => ({ ...old, [id]: image })); }).catch(() => {});
     });
     return () => { active = false; };
@@ -68,7 +89,12 @@ export default function FreeDrawGamePage() {
   const drawBase = useCallback((ctx: CanvasRenderingContext2D, width: number, height: number) => {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, width, height);
-  }, []);
+    if (background) {
+      const scale = Math.min(width / background.width, height / background.height);
+      const w = background.width*scale, h = background.height*scale;
+      ctx.drawImage(background,(width-w)/2,(height-h)/2,w,h);
+    }
+  }, [background]);
 
   const { canUndo, canRedo, preview, commit, undo, redo, reset, repaint } = useStrokeHistory({
     canvasRef,
@@ -83,7 +109,7 @@ export default function FreeDrawGamePage() {
     canvas.width = backingWidth;
     canvas.height = backingHeight;
     repaint();
-  }, [backingWidth, backingHeight, repaint]);
+  }, [backingWidth, backingHeight, repaint, background]);
 
   const getPoint = useCallback((e: React.PointerEvent<HTMLCanvasElement>): Point => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -95,7 +121,8 @@ export default function FreeDrawGamePage() {
 
   const startDraw = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     e.preventDefault();
-    if (showReward) return;
+    if (showReward || loading) return;
+    setNotice('');
     if (stamp && stampImages[stamp]) {
       commit({ color: selectedColor, stamp: stampImages[stamp], widthRatio: Math.min(displayWidth, displayHeight) * 0.26 / displayWidth, points: [getPoint(e)] });
       play('drag_drop'); return;
@@ -108,7 +135,7 @@ export default function FreeDrawGamePage() {
       points: [getPoint(e)],
     };
     preview(strokeRef.current);
-  }, [getPoint, preview, selectedColor, brushSize, displayWidth, displayHeight, stamp, stampImages, commit, play, showReward]);
+  }, [getPoint, preview, selectedColor, brushSize, displayWidth, displayHeight, stamp, stampImages, commit, play, showReward, loading]);
 
   const draw = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const stroke = strokeRef.current;
@@ -123,6 +150,17 @@ export default function FreeDrawGamePage() {
     if (stroke) commit(stroke);
   }, [commit]);
 
+  const [saving,setSaving] = useState(false);
+  async function storePicture(complete: boolean) {
+    if (saving || !canvasRef.current) return;
+    setSaving(true);
+    try {
+      await saveArt({ kind:'draw', image:canvasRef.current.toDataURL('image/png') });
+      setNotice(en ? 'Saved' : '저장했어요!');
+      if (complete) handleComplete();
+    } catch { setNotice(en ? 'Save failed. Check storage.' : '저장하지 못했어요. 저장 공간을 확인해 주세요.'); }
+    finally { setSaving(false); }
+  }
   const handleComplete = useCallback(() => {
     play('confetti');
     setEarnedStickers(completeGame({
@@ -146,7 +184,7 @@ export default function FreeDrawGamePage() {
     <div className="flex min-h-0 flex-1 flex-col gap-2 px-3 pb-2 pt-2">
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between gap-2">
-        <h1 className="text-xl font-bold text-games">자유 그리기</h1>
+        <h1 className="toy-title text-xl font-bold text-games">자유 그리기</h1>
         <div className="flex items-center gap-2">
           <UndoRedoControls canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} />
           <Button variant="ghost" size="sm" onClick={() => navigate('/games')}>
@@ -157,7 +195,7 @@ export default function FreeDrawGamePage() {
 
       <div className="flex shrink-0 items-center gap-2 overflow-x-auto rounded-2xl bg-white p-2" role="group" aria-label="그리기 도구">
         <button className="shrink-0 rounded-xl px-3 py-2 text-sm font-bold text-teal-700" aria-pressed={!stamp} onClick={() => setStamp(null)}>연필 ✎</button>
-        {STAMPS.map((item) => <button key={item.id} disabled={!stampImages[item.id]} aria-label={`${item.name} 스탬프`} aria-pressed={stamp === item.id} onClick={() => setStamp(item.id)} className={`shrink-0 rounded-xl border-2 p-1 ${stamp === item.id ? 'border-teal-500 bg-teal-50' : 'border-transparent'}`}><img src={`/assets/twemoji/${item.id}.svg`} alt="" className="h-9 w-9" /></button>)}
+        {STAMPS.map((item) => <button key={item.id} disabled={!stampImages[item.id]} aria-label={`${item.name} 스탬프`} aria-pressed={stamp === item.id} onClick={() => setStamp(item.id)} className={`shrink-0 rounded-xl border-2 p-1 ${stamp === item.id ? 'border-teal-500 bg-teal-50' : 'border-transparent'}`}><img src={picturePath(item.id)} alt="" className="h-9 w-9" /></button>)}
         <span className="shrink-0 text-xs text-slate-500">{stamp ? '도화지를 톡 눌러요!' : '그림 스탬프도 찍어봐요'}</span>
       </div>
       {/* Canvas — fills every pixel the toolbars leave behind */}
@@ -177,6 +215,7 @@ export default function FreeDrawGamePage() {
 
       {/* Toolbar */}
       <div className="flex shrink-0 flex-col gap-2">
+        {notice && <p role="status" className="text-center text-sm">{notice}</p>}
         <div className="flex flex-wrap items-center justify-center gap-2">
           {COLORS.map((color) => (
             <button
@@ -207,11 +246,12 @@ export default function FreeDrawGamePage() {
             </button>
           ))}
 
-          <Button variant="secondary" size="sm" onClick={reset}>
+          <Button variant="secondary" size="sm" onClick={()=>{setBackground(null); reset(); setNotice('');}}>
             지우기
           </Button>
+          {canUndo && <button className="text-sm font-bold text-teal-800" disabled={saving} onClick={()=>storePicture(false)}>{en ? 'Save' : '저장'}</button>}
           {canUndo && (
-            <Button variant="primary" size="sm" onClick={handleComplete}>
+            <Button variant="primary" size="sm" disabled={saving} onClick={()=>storePicture(true)}>
               완성!
             </Button>
           )}

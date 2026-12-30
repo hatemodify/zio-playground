@@ -15,7 +15,7 @@ test.describe('New Games Flow', () => {
 
   const redirects = [
     ['puzzle', '/games'], ['connect-dots', '/games'], ['odd-one-out', '/games'], ['number-rain', '/games'],
-    ['shadow', '/games/vehicle-missions'], ['word-builder', '/games/picture-words'], ['missing-char', '/games/sorting'],
+    ['shadow', '/games'], ['word-builder', '/games'], ['missing-char', '/games/sorting'],
   ];
   for (const [slug, target] of redirects) {
     test(`legacy ${slug} links open ${target}`, async ({ page }) => {

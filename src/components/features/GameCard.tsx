@@ -1,25 +1,32 @@
 import { memo } from 'react';
 import { motion } from 'motion/react';
-import { cn } from '@/lib/cn';
 import GameArtwork from '@/components/games/GameArtwork';
+import { useSettingsStore } from '@/stores/settings-store';
+
 interface GameCardProps {
-  gameId: string; name: string; description?: string; focus?: string; isNew?: boolean;
-  illustration?: React.ReactNode; locked?: boolean; bestScore?: number; difficulty?: 1 | 2 | 3;
-  onClick?: () => void; className?: string;
+  gameId: string;
+  name: string;
+  description: string;
+  bestScore: number;
+  maxStars?: 2 | 3;
+  onClick: () => void;
 }
-function GameCard({ gameId, name, description, focus, isNew, illustration, locked = false, bestScore, onClick, className }: GameCardProps) {
-  return <motion.button aria-label={`${name}${locked ? ' (잠김)' : ''}`} disabled={locked} onClick={onClick} whileTap={{ scale: .98 }}
-    className={cn('game-library-card group flex h-full w-full flex-col overflow-hidden text-left touch-manipulation', className)}>
-    <div className="relative w-full">{illustration ?? <GameArtwork gameId={gameId} />}
-      {isNew && <span className="game-library-new absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-wider">새로운 탐험</span>}</div>
-    <div className="flex flex-1 flex-col gap-2 p-4">
-      <span className="game-library-focus text-xs font-extrabold">{focus ?? '생각하며 놀아요'}</span>
-      <span className="text-base font-extrabold leading-snug text-slate-800 sm:text-lg">{name}</span>
-      {description && <span className="text-xs leading-relaxed text-slate-500 sm:text-sm">{description}</span>}
-      <span className="mt-auto flex items-center justify-between pt-2 text-xs font-bold text-slate-500">
-        <span>{bestScore ? `획득한 별 ${bestScore} / 3` : '처음부터 차근차근'}</span><span aria-hidden="true" className="game-library-arrow">→</span>
+
+function GameCard({ gameId, name, description, bestScore, maxStars = 3, onClick }: GameCardProps) {
+  const en = useSettingsStore((s) => s.language === 'en');
+  return <motion.button type="button" aria-label={name} aria-describedby={'goal-' + gameId}
+    onClick={onClick} whileTap={{ scale: .975 }} className="game-library-card">
+    <GameArtwork gameId={gameId} />
+    <span className="library-caption">
+      <strong>{name}</strong>
+      <span className="game-library-arrow" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.8Q4 1 5.6 2L14 7.1Q15.2 8 14 8.9L5.6 14Q4 15 4 13.2Z"/></svg>
       </span>
-    </div>
+    </span>
+    <span id={'goal-' + gameId} className="library-description">{description}</span>
+    {bestScore > 0 && <span className="library-stars" aria-label={en ? `${bestScore} of ${maxStars} stars` : `획득한 별 ${bestScore} / ${maxStars}`}>
+      {Array.from({ length: maxStars }, (_, n) => <span key={n} aria-hidden="true" data-lit={n < bestScore}>★</span>)}
+    </span>}
   </motion.button>;
 }
 export default memo(GameCard);

@@ -1,7 +1,7 @@
 .bp-page {
   --ink: var(--color-text-dark);
   --paper: #fffdf9;
-  width: min(calc(100% - 18px), 700px, max(285px, calc(100dvh - 213px)));
+  width: min(calc(100% - 18px), 700px, max(285px, calc(100dvh - 252px)));
   margin-inline: auto;
   padding-block: 3px 16px;
   color: var(--ink);

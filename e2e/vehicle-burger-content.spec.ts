@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readdirSync } from 'node:fs';
+import { picturePath } from '../src/data/picture-content';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kidsedu-settings', JSON.stringify({ state: { onboarded: true, sfxEnabled: false }, version: 1 })));
@@ -63,43 +64,10 @@ test('creative burger supports any recipe, undo and the ten-layer limit', async 
   expect(saved.gameRecords[0]).toMatchObject({ gameId: 'food-stack', score: 1, category: 'play', stars: 3 });
 });
 
-test('vehicle missions give job feedback, recover errors and complete all rounds', async ({ page }) => {
-  await page.goto('/games/vehicle-missions');
-  await page.getByRole('button', { name: '같이 시작하기' }).click();
-  for (let i = 0; i < 6; i++) {
-    const source = await page.locator('section img').getAttribute('src');
-    const choices = page.getByLabel('출동할 탈것').getByRole('button');
-    if (i === 0) {
-      await choices.filter({ hasNot: page.locator(`img[src="${source}"]`) }).click();
-      await expect(page.getByRole('status')).toContainText('맡은 일을 다시 살펴봐요');
-    }
-    const correct = choices.filter({ has: page.locator(`img[src="${source}"]`) });
-    const name = (await correct.innerText()).trim();
-    await correct.click();
-    await expect(page.getByRole('status')).toContainText(name);
-    await page.getByRole('button', { name: i === 5 ? '탐험 마치기' : '다음 탐험', exact: true }).click();
-  }
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('kidsedu-gamification')!).state.gameRecords);
-  expect(saved).toHaveLength(1); expect(saved[0]).toMatchObject({ gameId: 'vehicle-missions', score: 5, category: 'discovery' });
-});
-
-test('vehicle playground saves mixed art and the construction scene across reload', async ({ page }) => {
-  await page.goto('/games/animal-playground');
-  await page.getByRole('button', { name: '1번 자리 비어 있음', exact: true }).click();
-  await page.getByRole('button', { name: '경찰차', exact: true }).click();
-  await page.getByRole('button', { name: '2번 자리 비어 있음', exact: true }).click();
-  await page.getByRole('button', { name: '동물 20종', exact: true }).click();
-  await page.getByRole('button', { name: '3번 자리 비어 있음', exact: true }).click();
-  await page.getByRole('button', { name: '공사장', exact: true }).click();
-  await page.reload();
-  for (const label of ['1번 자리 굴착기', '2번 자리 경찰차', '3번 자리 토끼']) await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '공사장', exact: true })).toHaveAttribute('aria-pressed', 'true');
-});
-
 test('sticker book uses matching illustrations and every local SVG decodes', async ({ page }) => {
   await page.goto('/stickers');
   for (const [label, file] of [['경찰차', 'police-car'], ['포크레인', 'excavator'], ['불도저', 'bulldozer'], ['콘크리트믹서', 'cement-mixer'], ['잠수함', 'submarine']] as const) {
-    await expect(page.getByRole('button', { name: label, exact: true }).locator('img')).toHaveAttribute('src', `/assets/illustrations/${file}.svg`);
+    await expect(page.getByRole('button', { name: label, exact: true }).locator('img')).toHaveAttribute('src', picturePath(file));
   }
   const paths = readdirSync('public/assets/illustrations').filter((file) => file.endsWith('.svg')).map((file) => `/assets/illustrations/${file}`);
   const results = await page.evaluate(async (paths) => Promise.all(paths.map(async (src) => {
@@ -108,15 +76,5 @@ test('sticker book uses matching illustrations and every local SVG decodes', asy
   })), paths);
   expect(results.filter(Boolean)).toEqual([]);
   await page.getByRole('button', { name: '포크레인', exact: true }).click();
-  await expect(page.locator('img[src="/assets/illustrations/excavator.svg"]').last()).toHaveClass(/w-48/);
-});
-
-test('vehicle and animal themes are selectable for word and pattern games', async ({ page }) => {
-  for (const route of ['picture-words', 'pattern-garden']) {
-    await page.goto(`/games/${route}`);
-    await expect(page.getByRole('group', { name: '그림 주제' }).getByRole('button', { name: '탈것', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('group', { name: '그림 주제' }).getByRole('button', { name: '동물', exact: true }).click();
-    await page.getByRole('button', { name: '같이 시작하기' }).click();
-    await expect(page.locator('.scene-meadow img').first()).toHaveAttribute('src', /\/kenney\/animals\//);
-  }
+  await expect(page.locator('img[src="/assets/toys/items/excavator.webp"]').last()).toHaveClass(/w-48/);
 });

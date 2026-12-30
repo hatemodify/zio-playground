@@ -1,0 +1,246 @@
+/* The game route provides its own scene and color, including direct and resumed games. */
+main[data-game] {
+  --color-games: #7452a2;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--play-tint) 64%, #fff), #fffbf3 550px);
+}
+main[data-game] button { cursor: pointer; }
+main[data-game] :disabled { cursor: default; }
+main[data-game] > header { flex-shrink: 0; }
+main[data-game] .adventure-page { gap: 16px; max-width: 990px; }
+.adventure-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 24px;
+  gap: 12px;
+  padding: 8px 4px;
+}
+.adventure-heading > div { flex: 1; min-width: 0; }
+.adventure-eyebrow { color: #655287; font-weight: 800; font-size: 12px; }
+.adventure-back {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  gap: 5px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 740;
+  background: white;
+  box-shadow: 0 3px 0 #47365921;
+  color: #53476f;
+  border-radius: 16px;
+}
+.adventure-heading h1 { font-size: clamp(24px,3vw,32px); }
+.adventure-page:not(:has(.adventure-intro-scene)) .adventure-heading::before,
+main[data-game] .toy-title::before, .bp-title::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: clamp(65px, 12vw, 123px);
+  aspect-ratio: 1.62;
+  vertical-align: middle;
+  background: var(--play-art) center / contain no-repeat;
+  filter: drop-shadow(0 4px 3px #473a5d16);
+}
+main[data-game] .toy-title, .bp-title { display: flex; align-items: center; line-height: 1.17; gap: 10px; font-family: var(--toy-title); font-weight: 400; color: var(--toy-ink); }
+main[data-game] .toy-title::before { width: clamp(58px,10vw,105px); }
+main[data-game] .adventure-intro, main[data-game] :is(.clock-room, .tens-farm, .bonds-village, .maze-board, .shape-stage, .juice-shop, .listen-stage, .daruma-workshop) {
+  border: 3px solid white;
+  border-radius: 28px;
+  box-shadow: var(--toy-shadow);
+  background-color: #fffdf9;
+}
+main[data-game] .adventure-intro { background: white; }
+.adventure-intro-scene {
+  background: radial-gradient(ellipse at 20% 8%,#ffffff8a, transparent 68%), var(--play-tint);
+}
+.adventure-intro-friends {
+  width: 46%;
+  max-width: 404px;
+  aspect-ratio: 1.62;
+  background: var(--play-art) center / contain no-repeat;
+  filter: drop-shadow(0 8px 5px #5c436620);
+}
+.adventure-instructions { flex: 1; background: #ffffffdf; color: var(--toy-ink); }
+.adventure-instructions h2 { font-size: clamp(21px,2.3vw,26px); }
+.adventure-instructions li { font-size: clamp(14px,1.4vw,16px); font-weight: 570; line-height: 1.52; }
+.adventure-difficulty { background: #fffefa; border-color: #eee8df; color: #665575; box-shadow: 0 3px #eee8df; min-height: 54px; }
+.adventure-difficulty.is-selected { background: #f2edff; color: #563990; border-color: #8665c0; box-shadow: 0 3px #8665c0; }
+main[data-game] .adventure-primary, .game-library .adventure-primary {
+  border-radius: 18px; background: linear-gradient(#ffdf79,#ffbf52);
+  color: #553021;
+  box-shadow: inset 0 2px #ffffff73, 0 4px #da8849;
+  font-weight: 850;
+}
+main[data-game] .adventure-intro > .adventure-primary { font: 400 22px/1.2 var(--toy-title); }
+main[data-game] .adventure-secondary { border-color: #eee7e0; color: #514764; background: #fff; box-shadow: 0 3px #e7dcd8; }
+main[data-game] .adventure-secondary[aria-pressed=true] { border-color: #238575; color: #126352; background: #dcfaf2; box-shadow: 0 3px #238575; }
+main[data-game] .adventure-primary:disabled { opacity: .48; box-shadow: none; }
+main[data-game] :is(.adventure-primary,.adventure-secondary,.picture-choice,.adventure-difficulty):active:not(:disabled),
+.game-library :is(.game-library-filter,.adventure-primary):active { transform: translateY(3px); box-shadow: none; }
+main[data-game] .picture-choice:not(:disabled):not([aria-pressed=true]) { border-color: #fff; background: #fff; color: #3f3b55; box-shadow: 0 4px #52406324, 0 1px 8px #3f235411; }
+main[data-game] .adventure-page progress::-webkit-progress-value { background: linear-gradient(90deg,#149982,#5ac5a6); }
+main[data-game] .adventure-page progress::-moz-progress-bar { background: #149982; }
+main[data-game] .adventure-page progress::-webkit-progress-bar { background: #fff; box-shadow: inset 0 2px 4px #35425c18; }
+
+/* Both the item and the large button place one item. Each item in the basket takes one back. */
+.market-counter {
+  position: relative;
+  background: linear-gradient(#fbe4bf,#efbe91);
+  padding: 42px clamp(8px,2vw,20px) 20px;
+  border-radius: 25px;
+  box-shadow: inset 0 -6px #d49668,0 6px 12px #773e3821;
+}
+.market-counter::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 30px;
+  background: repeating-linear-gradient(90deg,#fb8073 0 5%,#fff8de 5% 10%);
+  border-radius: 24px 24px 9px 9px;
+  box-shadow: inset 0 -5px #922e4424,0 5px 6px #99472818;
+}
+.market-shelf, .market-bag { background: #fffbec; box-shadow: 0 4px #bd8055; color: #5b3928; }
+.market-bag { background: #f1fff7; color: #265550; }
+.market-item {
+  display: block;
+  width: 100%;
+  margin: 6px auto 12px;
+  border-radius: 16px;
+  border-bottom: 9px solid #f2b372;
+  background: radial-gradient(ellipse at center,#fff9d7,#ffe9af);
+  box-shadow: 0 4px #d2804b;
+}
+.market-item img { transition: transform .16s; filter: drop-shadow(0 5px 4px #682a3521); }
+.market-item:active img { transform: translateY(-6px) scale(1.06); }
+.market-basket {
+  min-height: 145px;
+  padding: 10px;
+  background: #f8edd7;
+  border: 5px solid #d89855;
+  border-top: 9px solid #efb775;
+  border-radius: 12px 12px 26px 26px;
+  box-shadow: inset 0 3px 9px #853a1d21,0 4px #b87545;
+}
+.market-basket:empty { background: #fff5df url('/assets/toys/items/basket.webp') center / auto 83% no-repeat; }
+
+/* Keep all twenty fruit positions visible through the jar at maximum difficulty. */
+.juice-kitchen {
+  padding: 22px 12px 13px;
+  margin: 0 14px;
+  border-radius: 22px;
+  background: url('/assets/toys/items/kitchen.webp') 2% 58% / 29% auto no-repeat,
+    url('/assets/toys/items/goods.webp') 101% 86% / 32% auto no-repeat,
+    linear-gradient(#ffecd8 72%,#f2bd84 72% 76%,#ffcf9b 76%);
+}
+.juice-kitchen .juice-blender {
+  width: min(254px,90%);
+  min-height: 145px;
+  margin-inline: auto;
+  border: 4px solid #8ec7d3;
+  border-top: 13px solid #388f94;
+  background: linear-gradient(100deg, #dcf7ff,#ffffff 35%,#dcf8fb 92%);
+  padding: 10px 6px;
+  box-shadow: inset 5px 0 white,0 4px #527e96;
+}
+.juice-kitchen .juice-blender::before {
+  content: ''; position: absolute; width: 38px; height: 10px; background: #267781;
+  left: calc(50% - 19px); bottom: calc(100% + 13px); border-radius: 10px 10px 0 0;
+}
+.juice-kitchen .juice-blender::after {
+  content: ''; position: absolute; top: 16%; left: 100%; width: 14%; height: 60%;
+  border: 10px solid #89c1ca; border-left: 0; border-radius: 0 22px 22px 0;
+}
+.juice-kitchen .juice-fruits { grid-template-columns: repeat(5, minmax(0,40px)); width: 100%; justify-content: center; }
+.juice-kitchen .juice-fruits img { height: auto; aspect-ratio: 1; }
+.mixer-base {
+  position: relative; display: grid; place-items: center; width: min(230px,84%); height: 43px;
+  margin: -3px auto 0; border-radius: 14px 14px 19px 19px; background: #fb7967;
+  box-shadow: inset 0 3px #ffa08d,0 4px #b84b51,0 9px 10px #77363630;
+}
+.mixer-base i { width: 24px; height: 24px; border-radius: 50%; background: #fff4c7; box-shadow: 0 3px #cc6241; }
+.juice-kitchen:has(.juice-blending) .mixer-base i { background: #7ffbd9; }
+main[data-game] .picnic-board {
+  background: url('/assets/toys/items/grove.webp') -4% 21% / 25% auto no-repeat,
+    url('/assets/toys/items/cottage.webp') 101% 20% / 21% auto no-repeat,
+    linear-gradient(#b6eaff,#e1f7ff 33%,#abe695 33%,#d5f6b3);
+  box-shadow: var(--toy-shadow); border: 3px solid #fff;
+}
+main[data-game] .picnic-board h2 { font: 400 24px/1.25 var(--toy-title); color: #304264; }
+main[data-game] .picnic-mat { border-width: 14px; }
+main[data-game] .picnic-guest { box-shadow: 0 4px #619963; }
+main[data-game] .picnic-guest:disabled { background: #fff7c8; opacity: 1; }
+
+.memory-stage { width: min(72%, 280px); aspect-ratio: 1.62; background: var(--play-art) center / contain no-repeat; }
+.flip-back {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 3px solid white;
+  border-radius: inherit;
+  color: #fff;
+  background: radial-gradient(ellipse at top left,#ae9bef,#7b68be);
+  box-shadow: inset 0 -5px #69519e,0 3px 0 #55457b26;
+  font: 400 clamp(24px,8vw,52px)/1 var(--toy-title);
+  text-shadow: 0 3px #654b9e;
+}
+main[data-game] .studio-heading {
+  padding-right: 32%;
+  background: var(--play-art) 98% center / 30% auto no-repeat,linear-gradient(110deg,#ffedc8,#ffd1dc);
+}
+main[data-game] .bp-title::before { width: 70px; }
+main[data-game] .bp-block:not(.bp-line-preview) {
+  background: linear-gradient(150deg,#ffffff57,transparent 51%,#5434500d),var(--tile);
+  box-shadow: inset 0 -5px #63376325, inset 0 3px #fff6, inset 3px 0 #fff2;
+}
+main[data-game] .pop-meadow { background: linear-gradient(#c6e687,#87cd88); border-color: #fff; box-shadow: 0 7px #62a771; }
+main[data-game] .pop-meadow button:not([data-feedback]) {
+  background: linear-gradient(#fef5cf,#ffde9c);
+  border: none;
+  box-shadow: 0 4px #ba8055,inset 0 2px 2px white;
+}
+main[data-game] .pop-meadow button > span:first-child { background: #975d40; box-shadow: inset 0 5px #69483f,0 3px #fff4c6; }
+@media (max-width: 639px) {
+  main[data-game] .adventure-heading { gap: 8px; padding: 1px 0; }
+  main[data-game] .adventure-eyebrow { display: none; }
+  main[data-game] .adventure-heading h1 { margin: 0; }
+  main[data-game] .adventure-heading p { font-size: 12px; }
+  main[data-game] .adventure-back { font-size: 13px; padding: 7px 10px; }
+  main[data-game] .adventure-intro-friends { width: min(82%,240px); }
+  .adventure-intro-scene { gap: 8px; padding: 10px; }
+  .adventure-instructions { padding: 12px; }
+  .adventure-difficulty { padding: 10px; }
+  .market-basket:not(:empty) { padding: 5px; }
+  .market-counter .adventure-primary { padding-inline: 8px; min-height: 48px; }
+  .juice-kitchen { padding: 22px 8px 12px; margin: 0 7px; background: linear-gradient(#ffebd5 70%,#efb480 70% 74%,#ffd39f 74%); }
+  .juice-kitchen .juice-blender { width: min(74%,230px); }
+  .mixer-base { width: min(68%,210px); }
+}
+@media (max-width: 369px) {
+  main[data-game] .bp-title::before, main[data-game] .adventure-page .adventure-heading::before { display: none; }
+}
+
+.rocket-field {
+  background: linear-gradient(#110f4b26, #2715535c), url('/assets/toys/backgrounds/space.webp') center top / cover no-repeat, #20144f;
+  box-shadow: var(--toy-shadow);
+  border: 3px solid white;
+}
+@media (max-width: 680px) {
+  .rocket-field { background-image: linear-gradient(#110f4b26, #2715535c), url('/assets/toys/backgrounds/orbit.webp'); }
+}
+main[data-game] .bonds-scene {
+  background: url('/assets/toys/items/tree.webp') left 2% top 33% / 14% auto no-repeat,
+    url('/assets/toys/items/spruce.webp') right 2% top 33% / 14% auto no-repeat,
+    linear-gradient(#dff2ff,#fffceb 60%,#cbe989 60%,#97d379);
+}
+main[data-game] .bonds-roof { background: linear-gradient(120deg,#ff9981,#e05245); box-shadow: inset 0 -5px #8e322d54; }
+main[data-game] .bonds-house:last-child .bonds-roof { background: linear-gradient(120deg,#7dc6ff,#3f81ce); }
+main[data-game] .bonds-yard { border: 4px solid #c98955; border-top: 0; background: #fff4dc; box-shadow: inset 0 5px #f8dbb7,0 4px #719c5e; }
+main[data-game] .tens-fence { background: url('/assets/toys/items/grove.webp') center bottom / auto 76px repeat-x, #d9f5ff; height: 51px; }
+main[data-game] .tens-target { box-shadow: inset 0 -4px #ce9650; }
+main[data-game] .tens-carton { box-shadow: inset 0 3px #fff4d9, 0 5px #b4804f; }
+main[data-game] .maze-svg { background: #fff4e3; box-shadow: 0 5px #bd8e62; }
+main[data-game] .burger-shop { box-shadow: var(--toy-shadow); border: 3px solid #fff; }
+main[data-game] .burger-ingredient { border: 2px solid white; box-shadow: 0 4px #c79059; background: #fffdf8; }

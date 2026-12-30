@@ -4,13 +4,15 @@
 @import "tailwindcss";
 
 /* Per-feature stylesheets, one file per game family so they can grow independently. */
-@import "./styles/discovery.css";
+@import "./styles/journey.css";
 @import "./styles/maze.css";
 @import "./styles/shapes.css";
 @import "./styles/numbers-games.css";
 @import "./styles/voice.css";
 @import "./styles/clock.css";
 @import "./styles/game-library.css";
+@import "./styles/toy-play.css";
+@import "./styles/sticker-playground.css";
 
 /* Tablet landscape custom variant */
 @custom-variant landscape-tablet (@media (orientation: landscape) and (min-width: 768px));
@@ -160,8 +162,6 @@ body {
 /* Illustrated discovery games: roomy touch targets and pictures that teach. */
 .adventure-page { width: 100%; max-width: 1040px; margin: 0 auto; padding: 16px 20px 32px; display: flex; flex-direction: column; gap: 20px; }
 .adventure-intro { border-radius: 28px; background: white; padding: 20px; box-shadow: 0 8px 32px #134e4a08; }
-.scene-meadow { background: radial-gradient(ellipse at 10% 115%, #79d59e 0 29%, transparent 30%), radial-gradient(ellipse at 90% 125%, #b2e69b 0 35%, transparent 36%), linear-gradient(#abe7f3, #fff1c9); }
-.scene-night { background: radial-gradient(circle at 80% 20%, #44598e, transparent 40%), #14263e; }
 .adventure-primary { min-height: 56px; border-radius: 18px; padding: 14px 24px; font-weight: 800; background: linear-gradient(135deg, #ffdb78, #ffbd70); color: #563858; box-shadow: 0 4px 0 #d48a69; touch-action: manipulation; }
 .adventure-primary:disabled { opacity: .5; box-shadow: none; }
 .adventure-secondary { min-height: 52px; border: 2px solid #decce1; border-radius: 16px; padding: 10px 20px; font-weight: 700; background: #fffafd; color: #68446d; box-shadow: 0 3px 0 #e4d7e3; touch-action: manipulation; }
@@ -189,12 +189,11 @@ body {
 .burger-stage-compact { max-width: 300px; margin: 0 auto; }
 .burger-plate { position: absolute; bottom: 20px; left: 2%; width: 96%; height: 26px; border: 3px solid #d9e4e0; border-radius: 50%; background: #fffef5; box-shadow: 0 7px 0 #d9d0b9; }
 .burger-layers { position: relative; display: flex; width: 100%; max-width: 220px; flex-direction: column-reverse; align-items: center; }
-.burger-layer { width: 100%; margin-top: -12px; }
-.burger-layer img { display: block; width: 100%; height: auto; }
+.burger-layer { width: 100%; margin-top: -22%; }
+.burger-layer img { display: block; width: 100%; aspect-ratio: 352 / 133; }
+.burger-layer-top img { aspect-ratio: 352 / 168; }
 
-@media (min-width: 640px) { .burger-layer { margin-top: -22px; } .burger-stage { min-height: 275px; } }
-.scene-town { background: linear-gradient(180deg, #cce7ec 0 28%, #dee8d7 28% 35%, #e9d5b1 35% 62%, #809499 62% 68%, #f8ecc5 68% 70%, #809499 70% 76%, #e9d5b1 76%); }
-.scene-construction { background: linear-gradient(180deg, #d4e9e9 0 30%, #ead4a8 30% 66%, #dab981 66%); }
+@media (min-width: 640px) { .burger-stage { min-height: 275px; } }
 
 /* Art studio: paper, framed artwork and tactile painting tools. */
 .art-studio { background: #f7f4ed; }
@@ -240,28 +239,9 @@ body {
 .pizza-topping { position: absolute; width: 35%; height: 28%; object-fit: contain; filter: drop-shadow(0 2px 1px #5c2d1833); }
 .pizza-spot-0 { left: 12%; top: 15%; transform: rotate(-15deg); }.pizza-spot-1 { right: 9%; top: 19%; transform: rotate(24deg); }.pizza-spot-2 { left: 32%; top: 39%; }.pizza-spot-3 { left: 12%; bottom: 9%; transform: rotate(-30deg); }.pizza-spot-4 { right: 8%; bottom: 9%; transform: rotate(15deg); }
 .pizza-herb { width: 24%; height: 15%; margin-left: 8%; margin-top: 8%; }
-.festival-cabinet { overflow: hidden; border: 4px solid #4a447b; border-radius: 30px; background: #655d9a; box-shadow: 0 8px 0 #3d365e; }
-.festival-marquee { display: flex; justify-content: space-between; gap: 12px; padding: 18px; background: #41385f; color: #ffe2a2; font-size: 12px; font-weight: 900; letter-spacing: 2px; }
-.festival-screen { margin: 14px; padding: 18px; overflow: hidden; border: 5px solid #3a3457; border-radius: 24px; background: radial-gradient(ellipse at top, #313c72, #151a36); }
-.festival-start { min-height: 48px; padding: 12px 25px; border-radius: 16px; background: #ffda83; box-shadow: 0 4px 0 #c29649; color: #564027; font-weight: 900; }
-.festival-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 440px; margin: 20px auto; padding: 0 20px; }
-.festival-button { display: flex; aspect-ratio: 1; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 4px solid #fff4; border-radius: 50%; color: #fff; font-size: 13px; font-weight: 900; box-shadow: 0 7px 0 #29213b, inset 0 -7px 0 #0002, inset 0 3px 0 #fff5; touch-action: manipulation; user-select: none; }
-.festival-button:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 2px 0 #29213b, inset 0 3px 0 #0002; }.festival-button:disabled { opacity: .4; }.festival-button kbd { font-size: 11px; opacity: .8; }
-.festival-balloon { position: relative; display: flex; width: 116px; height: 140px; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 50% 50% 47% 47%; color: white; font-size: 45px; font-weight: 900; box-shadow: inset -12px -10px 0 #0001, inset 10px 7px 0 #fff2, 0 10px 30px #0003; }
-.festival-balloon::after { position: absolute; content: ''; bottom: -15px; width: 2px; height: 15px; background: #fff7; }
-.festival-note { display: flex; width: 52px; height: 62px; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; color: white; font-size: 24px; }.festival-note small { font-size: 11px; font-weight: 800; }
-@media (min-width: 640px) { .painting-stage { padding-top: 45px; }.studio-badge { position: absolute; top: 24px; right: 24px; }.festival-screen { padding: 26px; }.festival-controls { gap: 25px; } }
+@media (min-width: 640px) { .painting-stage { padding-top: 45px; }.studio-badge { position: absolute; top: 24px; right: 24px; } }
 @media (max-width: 639px) { .paint-color-grid { grid-template-columns: repeat(6, minmax(34px, 1fr)); gap: 9px 8px; }.paint-color { width: 39px; height: 39px; }.paint-custom-color input { width: 39px; height: 39px; }.paint-eraser span { width: 39px; height: 39px; } }
-@media (prefers-reduced-motion: reduce) { .celebration-rays { animation: none; }.art-studio *, .festival-cabinet * { scroll-behavior: auto; transition: none !important; } }
-@media (max-width: 639px) {
-  .adventure-page:has(.festival-cabinet) { gap: 12px; }
-  .festival-marquee { padding: 12px 16px; }
-  .festival-screen { margin: 10px; padding: 12px; border-width: 4px; }
-  .festival-screen .min-h-52 { min-height: 174px; }
-  .festival-screen .min-h-60 { min-height: 205px; }
-  .festival-balloon { width: 100px; height: 118px; }
-  .festival-controls { margin: 14px auto; }
-}
+@media (prefers-reduced-motion: reduce) { .celebration-rays { animation: none; }.art-studio * { scroll-behavior: auto; transition: none !important; } }
 .art-studio progress { appearance: none; overflow: hidden; border: 0; border-radius: 10px; background: #e5e2d8; }
 .art-studio progress::-webkit-progress-bar { border-radius: 10px; background: #e5e2d8; }
 .art-studio progress::-webkit-progress-value { border-radius: 10px; background: #398776; }

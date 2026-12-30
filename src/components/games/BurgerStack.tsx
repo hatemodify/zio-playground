@@ -1,13 +1,12 @@
+import { picturePath } from '@/data/picture-content';
 import { motion } from 'motion/react';
 import { INGREDIENTS, type IngredientId } from '@/data/recipes';
 
 export function IngredientPicture({ id, className = '' }: { id: IngredientId; className?: string }) {
-  const assetNames: Partial<Record<IngredientId, string>> = {
-    bread: 'food-bread', dough: 'food-dough', sauce: 'food-sauce', mushroom: 'food-mushroom',
-    pancake: 'food-pancake', cream: 'food-cream', strawberry: 'food-strawberry', banana: 'food-banana', syrup: 'food-syrup',
-    broccoli: 'broccoli', carrot: 'carrot', corn: 'corn', apple: 'apple', grapes: 'grapes', orange: 'orange', pumpkin: 'pumpkin',
-  };
-  return <img src={`/assets/illustrations/${assetNames[id] ?? `burger-${id}`}.svg`} alt="" draggable={false} className={`select-none object-contain ${className}`} />;
+  const produce = id === 'broccoli' || id === 'carrot' || id === 'corn' || id === 'apple' ||
+    id === 'grapes' || id === 'orange' || id === 'pumpkin';
+  const src = produce ? picturePath(id) : '/assets/toys/layers/' + id + '.webp';
+  return <img src={src} alt="" draggable={false} className={`select-none object-contain ${className}`} />;
 }
 export default function BurgerStack({ layers, compact = false }: { layers: IngredientId[]; compact?: boolean }) {
   return <div className={`burger-stage ${compact ? 'burger-stage-compact' : ''}`}>

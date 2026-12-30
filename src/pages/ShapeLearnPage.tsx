@@ -6,6 +6,7 @@ import SpeakButton from '@/components/ui/SpeakButton';
 import Picture from '@/components/games/Picture';
 import ShapeFigure from '@/components/games/ShapeFigure';
 import { SHAPES_DATA, getShapeBySlug } from '@/data';
+import { useSettingsStore } from '@/stores/settings-store';
 import { voiceId } from '@/data/voice-lines';
 
 /** 을/를 follows the noun's final consonant: 별을, 타원을, but 세모를. */
@@ -14,6 +15,7 @@ const objectOf = (word: string) => `${word}${(word.charCodeAt(word.length - 1) -
 export default function ShapeLearnPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const language = useSettingsStore(s => s.language);
 
   const shape = useMemo(() => (id ? getShapeBySlug(id) : undefined), [id]);
   const index = shape ? SHAPES_DATA.indexOf(shape) : -1;
@@ -41,6 +43,7 @@ export default function ShapeLearnPage() {
         id={shape.id}
         character={shape.character}
         category="shapes"
+        reading={voiceId.shape(language, shape.slug)}
         guideStyle="outline"
         onNext={next ? handleNext : undefined}
         onPrev={prev ? handlePrev : undefined}

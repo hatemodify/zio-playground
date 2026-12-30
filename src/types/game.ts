@@ -16,22 +16,13 @@ export type GameId =
   | 'whack-a-mole'
   | 'juice-math'
   | 'number-compare'
-  | 'vehicle-missions'
   | 'food-stack'
-  | 'mini-festival'
   | 'daruma'
   | 'little-market'
-  | 'animal-families'
-  | 'picture-words'
-  | 'pattern-garden'
   | 'rocket-ride'
   | 'tilt-race'
   | 'cookie-runner'
   | 'animal-playground'
-  | 'word-pictures'
-  | 'first-sound'
-  | 'position-words'
-  | 'daily-routine'
   | 'tens-ones'
   | 'number-bonds'
   | 'shape-explorer'
@@ -39,7 +30,19 @@ export type GameId =
   | 'listen-find'
   | 'clock'
   | 'number-rain'
-  | 'block-pop';
+  | 'forest-moves'
+  | 'picnic-trip'
+  | 'block-pop'
+  // Kept only for saved records and imported backups.
+  | 'vehicle-missions'
+  | 'animal-families'
+  | 'picture-words'
+  | 'pattern-garden'
+  | 'word-pictures'
+  | 'first-sound'
+  | 'position-words'
+  | 'daily-routine'
+  | 'mini-festival';
 
 export type GameState = 'ready' | 'playing' | 'success' | 'fail' | 'reward';
 
@@ -50,5 +53,8 @@ export interface GameRecord {
   score: number;
   stars: number; // 1-3
   completedAt: string;
+  difficulty?: 'easy' | 'normal' | 'hard';
+  maxScore?: number;
+  mistakes?: number;
   duration: number; // seconds
 }

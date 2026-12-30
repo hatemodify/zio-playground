@@ -1,4 +1,3 @@
-import { DISCOVERY_GAMES, type DiscoveryId } from './discovery-games';
 import type { GameId } from '@/types/game';
 import type { LearningCategory } from '@/types/learning';
 
@@ -18,6 +17,7 @@ export interface GameConfig {
   focus?: string;
   isNew?: boolean;
   advanced?: boolean;
+  maxStars?: 2 | 3;
   categories: LearningCategory[];
   difficulties: {
     easy: GameDifficultyConfig;
@@ -28,12 +28,6 @@ export interface GameConfig {
   rules: string[];
 }
 
-/** Which learning sections each discovery mode supports (empty = general play). */
-const DISCOVERY_CATEGORIES: Record<DiscoveryId, LearningCategory[]> = {
-  'vehicle-missions': [], 'little-market': ['numbers'], 'animal-families': [], 'picture-words': ['hangul', 'english'], 'pattern-garden': ['numbers'],
-  'word-pictures': ['hangul', 'english'], 'first-sound': ['hangul', 'english'], 'position-words': [], 'daily-routine': [],
-};
-
 export const GAME_CONFIGS: GameConfig[] = [
   {
     id: 'block-pop', name: '블록 팡팡', description: '블록을 놓아 줄을 지우고 100스테이지에 도전해요!',
@@ -41,13 +35,24 @@ export const GAME_CONFIGS: GameConfig[] = [
     difficulties: { easy: { label: '첫 번째 줄', itemCount: 4 }, normal: { label: '가로와 세로', itemCount: 6 }, hard: { label: '나란히 연결', itemCount: 8 } },
     unlockThreshold: 0, rules: ['블록을 골라 빈칸을 누르거나 끌어 놓아요.', '빈칸 없이 한 줄을 채우면 그 줄이 사라져요.'],
   },
-  ...Object.entries(DISCOVERY_GAMES).map(([id, game]): GameConfig => ({
-    id: id as GameId, name: game.title, description: game.subtitle, icon: game.picture,
-    kind: 'learning', focus: game.objective, isNew: true,
-    categories: DISCOVERY_CATEGORIES[id as DiscoveryId],
+  {
+    id: 'picnic-trip', name: '또리의 소풍 대작전', description: '장을 보고 도시락을 나눠 숲속 친구들과 소풍을 떠나요.',
+    icon: 'tent', kind: 'learning', focus: '수량 · 단어 · 규칙', isNew: true, categories: ['numbers', 'hangul'],
+    difficulties: { easy: { label: '둘이서' }, normal: { label: '셋이서' }, hard: { label: '넷이서' } },
+    unlockThreshold: 0, rules: ['과일을 고르고 친구들에게 나눠 주세요.', '돗자리 무늬를 완성해요.'],
+  },
+  {
+    id: 'forest-moves', name: '숲속 몸짓 놀이', description: '동물 친구를 보고 움직여요. 카메라나 화면 버튼으로 놀 수 있어요.',
+    icon: 'rabbit', kind: 'play', focus: '몸 움직임 · 방향 감각', isNew: true, categories: [],
+    difficulties: { easy: { label: '양옆으로' }, normal: { label: '낮게 앉기' }, hard: { label: '점프까지' } },
+    unlockThreshold: 0, rules: ['동물 친구와 같은 방향으로 움직여요.', '한 동작을 한 뒤 가운데로 돌아와요.'],
+  },
+  {
+    id: 'little-market', name: '꼬마 장보기', description: '담고 빼면서 수량과 덧셈을 배워요',
+    icon: 'apple', kind: 'learning', focus: '수량 · 덧셈', isNew: true, categories: ['numbers'],
     difficulties: { easy: { label: '처음 해요', questionCount: 6 }, normal: { label: '할 수 있어요', questionCount: 8 }, hard: { label: '자신 있어요', questionCount: 10 } },
-    unlockThreshold: 0, rules: [...game.instructions],
-  })),
+    unlockThreshold: 0, rules: ['주문서의 그림과 숫자를 살펴봐요.', '물건을 눌러 바구니에 담고, 바구니를 누르면 뺄 수 있어요.', '주문한 수만큼 담은 뒤 확인해요.'],
+  },
   { id: 'juice-math', name: '또리의 주스 가게', description: '과일을 넣고 덜어 보며 덧셈과 뺄셈을 익혀요. 동물 친구 빙고도 있어요.', icon: 'strawberry', kind: 'learning', focus: '덧셈 · 뺄셈 · 수 세기', isNew: true, categories: ['numbers'], difficulties: { easy: { label: '처음 해요', questionCount: 5 }, normal: { label: '할 수 있어요', questionCount: 6 }, hard: { label: '자신 있어요', questionCount: 7 } }, unlockThreshold: 0, rules: ['손님이 원하는 만큼 과일을 담아요.', '주문이 바뀌면 과일을 더 넣거나 빼요.', '모두 몇 개인지 고르고 주스를 건네요.', '빙고에서는 식을 풀고 답이 적힌 칸을 눌러요.'] },
   { id: 'listen-find', name: '듣고 찾기', description: '소리를 듣고 글자나 그림을 골라요. 한글·영어 모두 연습해요.', icon: 'parrot', kind: 'learning', focus: '듣기 · 소리 · 글자', isNew: true, categories: ['hangul', 'english'], difficulties: { easy: { label: '처음 해요', questionCount: 6 }, normal: { label: '할 수 있어요', questionCount: 8 }, hard: { label: '자신 있어요', questionCount: 10 } }, unlockThreshold: 0, rules: ['스피커를 눌러 소리를 들어요.', '들은 소리와 맞는 글자나 그림을 골라요.', '다시 듣고 싶으면 스피커를 또 눌러요.'] },
   { id: 'tens-ones', advanced: true, name: '10개씩 묶기', description: '열 개씩 묶음과 낱개로 11부터 50까지 수를 읽고 만들어요.', icon: 'egg', kind: 'learning', focus: '자릿값 · 10 묶음', isNew: true, categories: ['numbers'], difficulties: { easy: { label: '11~20', questionCount: 6 }, normal: { label: '11~30', questionCount: 8 }, hard: { label: '11~50', questionCount: 10 } }, unlockThreshold: 0, rules: ['10개씩 묶음이 몇 개, 낱개가 몇 개인지 세어요.', '읽기에서는 묶음을 보고 수를 골라요.', '만들기에서는 묶음과 낱개를 눌러 수를 만들어요.'] },
@@ -56,7 +61,6 @@ export const GAME_CONFIGS: GameConfig[] = [
   { id: 'shape-explorer', name: '도형 탐험대', description: '동그라미·세모·네모를 찾고 생활 속 물건에서 도형을 발견해요.', icon: 'kite', kind: 'learning', focus: '도형 · 공간 감각', isNew: true, categories: ['shapes'], difficulties: { easy: { label: '처음 해요', questionCount: 6 }, normal: { label: '할 수 있어요', questionCount: 8 }, hard: { label: '자신 있어요', questionCount: 10 } }, unlockThreshold: 0, rules: ['이름을 듣고 맞는 도형을 골라요.', '물건이 어떤 도형과 닮았는지 찾아요.', '도형 조각으로 그림을 완성해요.'] },
   { id: 'maze', name: '미로 찾기', description: '손가락으로 길을 따라 그려 친구를 집까지 데려다줘요.', icon: 'rabbit', kind: 'play', focus: '집중 · 공간 · 소근육', isNew: true, categories: [], difficulties: { easy: { label: '작은 미로', itemCount: 5 }, normal: { label: '보통 미로', itemCount: 7 }, hard: { label: '큰 미로', itemCount: 9 } }, unlockThreshold: 0, rules: ['출발점에서 손가락을 떼지 않고 길을 따라가요.', '벽에 닿으면 처음부터 다시 그려요.', '세 개의 미로를 모두 통과해요.'] },
   { id: 'daruma', name: '톡! 톡! 달마치기', description: '쉬움·보통은 색깔, 어려움은 숫자를 맞춰 블록을 톡! 세 스테이지에 도전해요.', icon: 'star', kind: 'play', focus: '색깔 · 숫자 · 집중', isNew: true, categories: [], difficulties: { easy: { label: '처음 해요', itemCount: 7 }, normal: { label: '할 수 있어요', itemCount: 9 }, hard: { label: '자신 있어요', itemCount: 11 } }, unlockThreshold: 0, rules: ['쉬움·보통은 같은 색, 어려움은 같은 숫자 버튼을 눌러요.', '랜덤으로 만나는 세 스테이지를 모두 통과해요.'] },
-  { id: 'mini-festival', name: '팡팡! 미니게임 축제', description: '세 버튼으로 색깔 풍선·로켓 충전·무지개 암호에 도전!', icon: 'star', kind: 'play', focus: '순발력 · 순서 · 반응', isNew: true, categories: [], difficulties: { easy: { label: '느긋하게' }, normal: { label: '신나게' }, hard: { label: '빠르게' } }, unlockThreshold: 0, rules: ['세 버튼이나 A·S·D 키로 놀아요.', '세 가지 짧은 미션에 도전해요.'] },
   { id: 'rocket-ride', name: '반짝 우주 비행', description: '우주선을 움직여 별을 모으는 짜릿한 여행', icon: 'rocket', kind: 'play', focus: '반응 · 놀이', isNew: true, categories: [],
     difficulties: { easy: { label: '느긋하게' }, normal: { label: '신나게' }, hard: { label: '빠르게' } }, unlockThreshold: 0, rules: ['좌우 버튼이나 방향키로 이동해요.', '별을 모으고 운석을 피해요.'] },
   { id: 'tilt-race', name: '또리의 드라이브 챌린지', description: '카메라 앞에서 옆으로 움직여 차선을 바꾸고 결승선까지 달려요.', icon: 'race-car', kind: 'play', focus: '몸 움직임 · 집중 · 반응', isNew: true, categories: [],
@@ -65,8 +69,8 @@ export const GAME_CONFIGS: GameConfig[] = [
   { id: 'cookie-runner', name: '달콤한 숲 달리기', description: '몸으로 점프하고 앉으며 쿠키 친구와 사탕 숲을 완주해요.', icon: 'cookie', kind: 'play', focus: '몸 움직임 · 순발력 · 집중', isNew: true, categories: [],
     difficulties: { easy: { label: '3단계 코스' }, normal: { label: '3단계 코스' }, hard: { label: '3단계 코스' } }, unlockThreshold: 0,
     rules: ['카메라가 전신을 볼 수 있도록 기기를 고정해 주세요. 보정되면 자동으로 시작해요.', '점프해서 통나무를 넘고 앉아서 사탕 가지를 피해요.', '별을 모으며 1,200m 결승선까지 달려요. 키보드와 화면 버튼으로도 놀 수 있어요.'] },
-  { id: 'animal-playground', name: '상상 마을 놀이터', description: '탈것과 동물로 도로와 공사장을 꾸며요', icon: 'excavator', kind: 'play', focus: '꾸미기 · 자유 놀이', isNew: true, categories: [],
-    difficulties: { easy: { label: '자유 놀이' }, normal: { label: '자유 놀이' }, hard: { label: '자유 놀이' } }, unlockThreshold: 0, rules: ['동물을 고르고 빈자리를 눌러요.', '배경을 바꾸고 함께 춤춰요.'] },
+  { id: 'animal-playground', maxStars: 2, name: '상상 마을 놀이터', description: '배경을 고르고 스티커로 나만의 그림을 꾸며요', icon: 'excavator', kind: 'play', focus: '꾸미기 · 자유 놀이', isNew: true, categories: [],
+    difficulties: { easy: { label: '자유 놀이' }, normal: { label: '자유 놀이' }, hard: { label: '자유 놀이' } }, unlockThreshold: 0, rules: ['배경과 스티커를 고른 뒤 원하는 곳에 붙여요.', '스티커를 끌어 옮기거나 크기와 방향을 바꿔요.'] },
 
   {
     id: 'matching',
@@ -156,7 +160,7 @@ export const GAME_CONFIGS: GameConfig[] = [
     ],
   },
   {
-    id: 'free-draw',
+    id: 'free-draw', maxStars: 2,
     kind: 'play',
     name: '자유 그리기',
     description: '마음껏 그림을 그려보세요!',

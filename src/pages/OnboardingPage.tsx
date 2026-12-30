@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import Button from '@/components/ui/Button';
 import LanguageSwitcher from '@/components/ui/LanguageSwitcher';
@@ -11,6 +11,8 @@ type OnboardingStep = 'welcome' | 'name' | 'done';
 
 export default function OnboardingPage() {
   const navigate = useNavigate();
+  const from = useLocation().state?.from;
+  const destination = typeof from === 'string' && /^\/(games|numbers|english|hangul|shapes)(\/|\?|$)/.test(from) ? from : '/';
   const completeOnboarding = useSettingsStore((s) => s.completeOnboarding);
   const setNickname = useProgressStore((s) => s.setNickname);
   const onboarded = useSettingsStore((s) => s.onboarded);
@@ -38,12 +40,12 @@ export default function OnboardingPage() {
 
   const handleComplete = useCallback(() => {
     completeOnboarding();
-    navigate('/', { replace: true });
-  }, [completeOnboarding, navigate]);
+    navigate(destination, { replace: true });
+  }, [completeOnboarding, navigate, destination]);
 
   // If already onboarded, redirect to home
   if (onboarded) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={destination} replace />;
   }
 
   return (

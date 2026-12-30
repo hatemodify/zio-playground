@@ -1,3 +1,7 @@
+import FamilyPanel from '@/components/features/FamilyPanel';
+import { useJourney } from '@/stores/journey-store';
+import { removeArt } from '@/lib/gallery';
+import { profileKey } from '@/lib/profiles';
 import { usePlaygroundStore } from '@/stores/playground-store';
 import { useState, useCallback } from 'react';
 import { motion } from 'motion/react';
@@ -24,6 +28,8 @@ export default function SettingsPage() {
   const sfxEnabled = useSettingsStore((s) => s.sfxEnabled);
   const language = useSettingsStore((s) => s.language);
   const toggleSfx = useSettingsStore((s) => s.toggleSfx);
+  const autoRead = useSettingsStore(s => s.autoRead);
+  const toggleAutoRead = useSettingsStore(s => s.toggleAutoRead);
   const voiceEnabled = useSettingsStore((s) => s.voiceEnabled);
   const toggleVoice = useSettingsStore((s) => s.toggleVoice);
   const resetSettings = useSettingsStore((s) => s.resetSettings);
@@ -50,7 +56,13 @@ export default function SettingsPage() {
     window.history.back();
   }, []);
 
-  const handleResetAll = useCallback(() => {
+  const [resetError,setResetError] = useState(false);
+  const handleResetAll = useCallback(async () => {
+    try { await removeArt(); }
+    catch { setResetError(true);return; }
+    localStorage.removeItem(profileKey('identity'));
+    localStorage.removeItem(profileKey('checkpoint'));
+    useJourney.getState().reset();
     usePlaygroundStore.getState().reset();
     resetProgress();
     resetGamification();
@@ -77,8 +89,9 @@ export default function SettingsPage() {
   const hangulProgress = getCategoryProgress('hangul');
   const englishProgress = getCategoryProgress('english');
 
-  const totalCompleted = numbersProgress.completed + hangulProgress.completed + englishProgress.completed;
-  const totalItems = CATEGORY_TOTALS.numbers + CATEGORY_TOTALS.hangul + CATEGORY_TOTALS.english;
+  const shapesProgress = getCategoryProgress('shapes');
+  const totalCompleted = numbersProgress.completed + hangulProgress.completed + englishProgress.completed + shapesProgress.completed;
+  const totalItems = CATEGORY_TOTALS.numbers + CATEGORY_TOTALS.hangul + CATEGORY_TOTALS.english + CATEGORY_TOTALS.shapes;
 
   // Parent gate screen
   if (section === 'gate') {
@@ -200,6 +213,7 @@ export default function SettingsPage() {
             total={englishProgress.total}
             color="var(--color-english)"
           />
+          <CategoryProgressBar label={CATEGORY_LABELS.shapes} completed={shapesProgress.completed} total={shapesProgress.total} color="var(--color-shapes)" />
         </div>
 
         {/* Game & Sticker stats */}
@@ -214,6 +228,8 @@ export default function SettingsPage() {
           </div>
         </div>
       </section>
+
+      <FamilyPanel />
 
       {/* Sound Settings */}
       <section className="rounded-radius-card bg-white p-5 shadow-card">
@@ -263,6 +279,13 @@ export default function SettingsPage() {
           </div>
           <ToggleSwitch checked={voiceEnabled} onChange={toggleVoice} label="읽어주기 켜기/끄기" />
         </div>
+        {voiceEnabled && <div className="flex items-center justify-between gap-3 border-t border-bg-soft py-3">
+          <div>
+            <span className="block text-base font-medium text-text-dark">{language==='en'?'Read automatically':'자동으로 읽어주기'}</span>
+            <span className="block text-xs text-text-medium">{language==='en'?'Read new lessons, listening questions and juice orders.':'새 학습 항목, 듣기 문제와 주스 주문을 자동으로 읽어요.'}</span>
+          </div>
+          <ToggleSwitch checked={autoRead} onChange={toggleAutoRead} label={language==='en'?'Read automatically':'자동 읽기 켜기/끄기'} />
+        </div>}
       </section>
 
       <p className="px-2 text-xs text-text-medium">그림 에셋: Kenney · CC0 <a className="underline" href="/assets/kenney/CREDITS.txt" target="_blank" rel="noreferrer">출처 보기</a> · Twemoji · CC-BY 4.0 <a className="underline" href="/assets/twemoji/CREDITS.md" target="_blank" rel="noreferrer">출처 보기</a></p>
@@ -271,7 +294,7 @@ export default function SettingsPage() {
       <section className="rounded-radius-card bg-white p-5 shadow-card">
         <h2 className="mb-3 text-lg font-bold text-text-dark">데이터 관리</h2>
         <p className="mb-4 text-sm text-text-medium">
-          모든 학습 기록, 별, 스티커, 놀이터 작품이 초기화됩니다. 되돌릴 수 없습니다.
+          {language==='en' ? 'Only the current child’s records and pictures will be erased.' : '현재 아이의 학습 기록과 작품만 초기화됩니다. 다른 아이의 기록은 유지됩니다.'}
         </p>
         <Button
           variant="ghost"
@@ -292,9 +315,10 @@ export default function SettingsPage() {
         <div className="flex flex-col gap-5">
           <p className="text-sm text-text-medium">
             {language === 'en'
-              ? `All learning records, ${totalStars} stars, ${stickers.length} stickers, and playground creations will be permanently deleted. This cannot be undone.`
-              : `모든 학습 기록, 별 ${totalStars}개, 스티커 ${stickers.length}개와 놀이터 작품이 영구 삭제됩니다. 이 작업은 되돌릴 수 없습니다.`}
+              ? `This child’s learning records, gallery, ${totalStars} stars, ${stickers.length} stickers, and playground creations will be permanently deleted. This cannot be undone.`
+              : `현재 아이의 학습 기록, 작품함, 별 ${totalStars}개, 스티커 ${stickers.length}개와 놀이터 작품이 영구 삭제됩니다. 이 작업은 되돌릴 수 없습니다.`}
           </p>
+          {resetError && <p role="alert">{language==='en'?'Cannot clear gallery. Try again.':'작품함을 초기화할 수 없어요. 다시 시도하세요.'}</p>}
           <div className="flex gap-3">
             <Button
               variant="secondary"

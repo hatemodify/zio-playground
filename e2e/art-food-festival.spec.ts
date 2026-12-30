@@ -74,64 +74,17 @@ for (const food of ['피자', '샌드위치', '팬케이크']) {
   });
 }
 
-async function enterFestival(page: Page) {
+test('retired festival links return to the playable catalog', async ({ page }) => {
   await page.goto('/games/mini-festival');
-  await page.getByRole('button', { name: '같이 시작하기' }).click();
-  await page.getByRole('button', { name: '준비됐어요!' }).click();
-}
-
-test('festival three missions accept keyboard and touch, recover mistakes, award once and restart', async ({ page }) => {
-  await enterFestival(page);
-  const firstColor = await page.locator('.festival-balloon span').last().innerText();
-  await page.getByRole('button', { name: `${firstColor === '빨강' ? '초록' : '빨강'} 버튼` }).click();
-  await expect(page.getByRole('status')).toContainText('다시 봐요');
-  for (let i = 0; i < 6; i++) {
-    const color = await page.locator('.festival-balloon span').last().innerText();
-    await page.keyboard.press(color === '빨강' ? 'a' : color === '초록' ? 's' : 'd');
-  }
-  await page.getByRole('button', { name: '다음 미니게임' }).click();
-  await page.getByRole('button', { name: '준비됐어요!' }).click();
-  for (let i = 0; i < 18; i++) await page.getByRole('button', { name: '초록 버튼' }).click();
-  await page.getByRole('button', { name: '다음 미니게임' }).click();
-  await page.getByRole('button', { name: '준비됐어요!' }).click();
-  const sequence = await page.getByRole('group', { name: '무지개 암호 순서' }).locator('small').allTextContents();
-  for (const color of sequence) await page.getByRole('button', { name: `${color} 버튼` }).click();
-  await expect(page.getByRole('heading', { name: '미니게임 축제 완료!' })).toBeVisible();
-  expect(await records(page)).toHaveLength(1);
-  expect((await records(page))[0]).toMatchObject({ gameId: 'mini-festival', category: 'play', score: 3, stars: 3 });
-  await page.getByRole('button', { name: '탭하여 계속하기' }).click();
-  await page.getByRole('button', { name: '다시 도전하기' }).click();
-  await page.getByRole('button', { name: '같이 시작하기' }).click();
-  await expect(page.getByRole('heading', { name: '톡톡! 색깔 풍선' })).toBeVisible();
-  expect(await records(page)).toHaveLength(1);
-});
-
-test('festival timer pauses, held keys do not repeat, and timeouts still finish', async ({ page }) => {
-  await page.clock.install();
-  await enterFestival(page);
-  await page.getByRole('button', { name: '잠깐 쉬기' }).click();
-  await page.clock.runFor(35000);
-  await expect(page.getByLabel('남은 시간')).toHaveText('30초');
-  await page.getByRole('button', { name: '이어서 하기' }).click();
-  await page.clock.runFor(31000);
-  await expect(page.getByText('좋은 도전이었어요!')).toBeVisible();
-  for (let round = 1; round < 3; round++) {
-    await page.getByRole('button', { name: '다음 미니게임' }).click();
-    await page.getByRole('button', { name: '준비됐어요!' }).click();
-    if (round === 1) {
-      await page.keyboard.down('a'); await page.keyboard.down('a'); await page.keyboard.up('a');
-      await expect(page.getByLabel('미션 진행')).toHaveAttribute('value', '1');
-    }
-    await page.clock.runFor(31000);
-  }
-  await expect(page.getByRole('heading', { name: '미니게임 축제 완료!' })).toBeVisible();
-  expect((await records(page))[0]).toMatchObject({ gameId: 'mini-festival', score: 0 });
+  await expect(page).toHaveURL(/\/games$/);
+  await expect(page.getByRole('button', { name: /미니게임 축제/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '순서 기억하기' })).toBeVisible();
 });
 
 test('mobile layouts stay inside the viewport and reduced motion hides celebration rays', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const route of ['coloring', 'food-stack', 'mini-festival']) {
+  for (const route of ['coloring', 'food-stack', 'daruma']) {
     await page.goto(`/games/${route}`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   }

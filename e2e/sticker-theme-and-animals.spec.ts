@@ -22,7 +22,7 @@ test('switches the sticker artwork while keeping earned rewards', async ({ page 
   await expect(page.getByRole('button', { name: /경찰차/ }).locator('img')).toHaveAttribute('src', /police-car/);
 
   await page.getByRole('button', { name: /여아용/ }).click();
-  await expect(page.getByRole('button', { name: /강아지/ }).locator('img')).toHaveAttribute('src', /animals\/dog\.png/);
+  await expect(page.getByRole('button', { name: /강아지/ }).locator('img')).toHaveAttribute('src', /fluent\/dog\.png/);
   await expect(owned).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: /여아용/ })).toHaveAttribute('aria-pressed', 'true');

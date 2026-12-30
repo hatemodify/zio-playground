@@ -42,8 +42,8 @@ test('opens from the illustrated catalog and teaches one square, a crossing, the
   await page.goto('/games');
   const hero = page.getByRole('link', { name: '블록 팡팡 시작' });
   await expect(hero).toBeVisible();
-  for (const id of ['block-pop', 'little-market', 'shape-explorer', 'pattern-garden']) {
-    const art = page.locator('.game-artwork-story img[src$="/' + id + '.jpg"]');
+  for (const id of ['block-pop', 'little-market', 'shape-explorer', 'picnic-trip']) {
+    const art = page.locator('.game-artwork-story img[src$="/' + id + '.webp"]');
     await expect.poll(() => art.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   }
   await hero.click();

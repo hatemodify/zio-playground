@@ -70,8 +70,8 @@ function translateDynamic(value: string): string | null {
   if (match) return `${reviewed[`${match[1]}:`] ?? match[1]} ${match[2]}`;
   match = value.match(/^연속 (\d+)일째 학습 중!$/);
   if (match) return `${match[1]}-day learning streak!`;
-  match = value.match(/^획득한 별 (\d+) \/ 3$/);
-  if (match) return `${match[1]} of 3 stars earned`;
+  match = value.match(/^획득한 별 (\d+) \/ (\d+)$/);
+  if (match) return `${match[1]} of ${match[2]} stars earned`;
   match = value.match(/^(\d+)문제 · (.+) · 시간 제한 없음$/);
   if (match) return `${match[1]} questions · ${translateKorean(match[2])} · No time limit`;
   match = value.match(/^(\d+)잔 주문$/);

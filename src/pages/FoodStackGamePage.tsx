@@ -1,15 +1,16 @@
+import { useCheckpoint } from '@/hooks/use-checkpoint';
 import { useState } from 'react';
 import { AdventureFrame, AdventureIntro, type Difficulty } from '@/components/games/AdventureFrame';
 import { IngredientPicture } from '@/components/games/BurgerStack';
 import FoodAssembly from '@/components/games/FoodAssembly';
 import { RewardCelebration } from '@/components/features';
 import { useSound } from '@/hooks/use-sound';
-import { useGameLogic } from '@/hooks/use-game-logic';
+import { recommendedDifficulty, useGameLogic } from '@/hooks/use-game-logic';
 import { INGREDIENTS, RECIPES, FOOD_KINDS, paletteFor, type Recipe, type IngredientId, type FoodKind } from '@/data/recipes';
 import { shuffled } from '@/data/picture-content';
 
 export default function FoodStackGamePage() {
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
+  const [difficulty, setDifficulty] = useState<Difficulty>(() => recommendedDifficulty('food-stack'));
   const [foodKind, setFoodKind] = useState<FoodKind | 'all'>('all');
   const [mode, setMode] = useState<'orders' | 'creative'>('orders');
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -18,7 +19,7 @@ export default function FoodStackGamePage() {
   const [feedback, setFeedback] = useState('');
   const [hadError, setHadError] = useState(false);
   const [showReward, setShowReward] = useState(true);
-  const game = useGameLogic({ gameId: 'food-stack', category: mode === 'creative' ? 'play' : 'discovery' });
+  const game = useGameLogic({ difficulty: mode === 'orders' ? difficulty : undefined, gameId: 'food-stack', category: mode === 'creative' ? 'play' : 'discovery' });
   const { play } = useSound();
   const recipe = recipes[round];
   const creative = mode === 'creative';
@@ -27,6 +28,17 @@ export default function FoodStackGamePage() {
   const kind = creative ? foodKind === 'all' ? 'burger' : foodKind : recipe?.kind ?? 'burger';
   const creativePalette = [...new Set(RECIPES.filter((item) => item.kind === kind).flatMap((item) => item.layers))].map((id) => INGREDIENTS[id]);
   const palette = !creative && difficulty === 'easy' && recipe ? paletteFor(recipe) : creativePalette;
+
+  useCheckpoint(game, { difficulty, foodKind, mode, recipes, round, layers, feedback, hadError }, saved => {
+    setDifficulty(saved.difficulty);
+    setFoodKind(saved.foodKind);
+    setMode(saved.mode);
+    setRecipes(saved.recipes);
+    setRound(saved.round);
+    setLayers(saved.layers);
+    setFeedback(saved.feedback);
+    setHadError(saved.hadError);
+  }, true);
 
   function start() {
     const pool = RECIPES.filter((item) => foodKind === 'all' || item.kind === foodKind).filter((item) => difficulty === 'easy' ? item.layers.length <= 5 : difficulty === 'normal' ? item.layers.length >= 5 && item.layers.length <= 6 : item.layers.length >= 5);
@@ -39,7 +51,10 @@ export default function FoodStackGamePage() {
   function place(id: IngredientId) {
     if (game.state !== 'playing' || (creative ? layers.length >= 10 : complete)) return;
     if (!creative && recipe.layers[layers.length] !== id) {
-      setHadError(true); game.wrongAnswer();
+      setHadError(true);
+      const labels = recipe.layers.map(layer => INGREDIENTS[layer].label);
+      game.wrongAnswer({ prompt:recipe.name + ' · ' + labels.map((name,i)=>i===layers.length ? '?' : name).join(' → '),
+        options:shuffled([...new Set(labels)]), answer:labels[layers.length] });
       setFeedback(`${INGREDIENTS[id].label} 차례는 아직이에요. 주문서 ${layers.length + 1}번을 살펴봐요.`); return;
     }
     play('drag_drop'); setLayers((old) => [...old, id]); setFeedback('');
@@ -55,7 +70,7 @@ export default function FoodStackGamePage() {
   }
 
   return <AdventureFrame title="맛있는 음식 만들기" subtitle="피자부터 팬케이크까지, 오늘은 내가 요리사!">
-    {game.state === 'ready' ? <AdventureIntro picture="burger" title="또리의 작은 키친에 어서 와요!"
+    {game.state === 'ready' ? <AdventureIntro title="또리의 작은 키친에 어서 와요!"
       instructions={creative ? ['좋아하는 재료를 마음대로 골라 쌓아요.', '한 칸 되돌리기로 모양을 바꿀 수 있어요.', '재료를 3개 이상 올리면 나만의 음식 완성!'] : ['주문서의 숫자를 따라 재료 그림을 살펴봐요.', '피자, 샌드위치, 팬케이크를 순서대로 만들어요.', '완성한 음식을 손님께 드려요. 시간 제한은 없어요.']}
       difficulty={difficulty} onDifficulty={setDifficulty} onStart={start} showDifficulty={!creative}>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4" role="group" aria-label="음식 메뉴">{FOOD_KINDS.map((food) => <button key={food.id} className={`food-menu-card ${foodKind === food.id ? 'food-menu-selected' : ''}`} aria-pressed={foodKind === food.id} onClick={() => setFoodKind(food.id)}><img src={food.image} alt="" className="h-20 w-20" /><span>{food.name}</span></button>)}</div>

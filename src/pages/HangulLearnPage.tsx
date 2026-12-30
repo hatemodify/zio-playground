@@ -1,7 +1,7 @@
 import Picture from '@/components/games/Picture';
 import SpeakButton from '@/components/ui/SpeakButton';
 import { hasPicture, pictureName } from '@/data/picture-content';
-import { voiceId } from '@/data/voice-lines';
+import { lessonClip, voiceId } from '@/data/voice-lines';
 import { useCallback, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -56,6 +56,7 @@ export default function HangulLearnPage() {
         id={item.id}
         character={item.character}
         category="hangul"
+        reading={picture ? [voiceId.hangul(item.character), lessonClip('ko', picture, item.representativeWord)] : voiceId.hangul(item.character)}
         onNext={currentIndex < HANGUL_DATA.length - 1 ? handleNext : undefined}
         onPrev={currentIndex > 0 ? handlePrev : undefined}
         topContent={
@@ -87,7 +88,7 @@ export default function HangulLearnPage() {
                   <span data-i18n-ignore className="text-lg font-bold text-text-dark"><strong className="text-hangul">{item.character}</strong>{item.representativeWord.slice(1)}</span>
                   <span className="text-sm text-text-medium">{language === 'en' ? <>A word that starts with “<span data-i18n-ignore>{item.character}</span>”</> : <>“{item.character}”로 시작하는 단어</>}</span>
                 </div>
-                <SpeakButton clip={voiceId.word('ko', picture)} label={language === 'en' ? `Listen to ${item.representativeWord}` : `${item.representativeWord} 듣기`} />
+                <SpeakButton clip={lessonClip('ko', picture, item.representativeWord)} label={language === 'en' ? `Listen to ${item.representativeWord}` : `${item.representativeWord} 듣기`} />
               </div>
             )}
             <section className="hangul-composer" aria-label="글자 만들기">
@@ -106,7 +107,7 @@ export default function HangulLearnPage() {
                 {language === 'en' ? <>A word containing “<span data-i18n-ignore>{item.name}</span>”</> : <>“{item.name}”이(가) 들어가는 단어</>}
               </span>
             </div>
-            {picture && <SpeakButton clip={voiceId.word('ko', picture)} label={language === 'en' ? `Listen to ${item.representativeWord}` : `${item.representativeWord} 듣기`} />}
+            {picture && <SpeakButton clip={lessonClip('ko', picture, item.representativeWord)} label={language === 'en' ? `Listen to ${item.representativeWord}` : `${item.representativeWord} 듣기`} />}
           </div>
         }
       />

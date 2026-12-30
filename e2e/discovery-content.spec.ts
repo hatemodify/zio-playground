@@ -12,7 +12,7 @@ async function gameState(page: Page) {
 test('catalog has illustrated additions and no audio-first games', async ({ page }) => {
   await page.goto('/games');
   await page.getByRole('button', { name: '새로운 탐험', exact: true }).click();
-  for (const title of ['꼬마 장보기', '동물 탐험대', '그림 단어 공방', '규칙 정원', '반짝 우주 비행', '상상 마을 놀이터', '출동! 탈것 마을', '맛있는 음식 만들기']) {
+  for (const title of ['꼬마 장보기', '반짝 우주 비행', '상상 마을 놀이터', '맛있는 음식 만들기']) {
     await expect(page.getByRole('button', { name: title, exact: true })).toBeVisible();
   }
   await expect(page.getByRole('button', { name: '풍선 터뜨리기', exact: true })).toHaveCount(0);
@@ -61,52 +61,6 @@ test('hard market combines two groups', async ({ page }) => {
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: '한 개 담기', exact: true }).click();
   await page.getByRole('button', { name: '주문 확인' }).click();
   await expect(page.getByRole('status')).toContainText('2 + 1 = 3');
-});
-
-test('picture words supports English and repeated letter tiles', async ({ page }) => {
-  await page.goto('/games/picture-words');
-  await page.getByRole('button', { name: 'English 단어' }).click();
-  await page.getByRole('button', { name: '같이 시작하기' }).click();
-  const word = (await page.locator('.scene-meadow p').innerText()).trim();
-  for (const letter of word) await page.getByRole('button', { name: `글자 ${letter}`, exact: true }).and(page.locator(':enabled')).first().click();
-  await page.getByRole('button', { name: '단어 확인' }).click();
-  await expect(page.getByRole('status')).toContainText('잘 찾았어요');
-});
-
-test('animal classification explains biological features', async ({ page }) => {
-  await page.goto('/games/animal-families');
-  await page.getByRole('button', { name: '할 수 있어요', exact: false }).click();
-  await page.getByRole('button', { name: '같이 시작하기' }).click();
-  const name = await page.locator('.scene-meadow img').getAttribute('alt');
-  const group = ['앵무새', '펭귄', '오리', '부엉이'].includes(name!) ? '새' : ['뱀', '악어'].includes(name!) ? '파충류' : '포유류';
-  const choices = page.locator('.picture-choice');
-  await choices.filter({ has: page.getByText(group, { exact: true }) }).click();
-  await expect(page.getByRole('status')).toContainText(`${group}에 속해요`);
-});
-
-test('pattern has a consistent repeated unit', async ({ page }) => {
-  await page.goto('/games/pattern-garden');
-  await page.getByRole('button', { name: '같이 시작하기' }).click();
-  const src = await page.getByLabel('그림 규칙').locator('img').first().getAttribute('src');
-  await page.locator('.picture-choice').filter({ has: page.locator(`img[src="${src}"]`) }).click();
-  await expect(page.getByRole('status')).toContainText('순서가 반복돼요');
-});
-
-test('playground places animals, undoes, persists and completes once', async ({ page }) => {
-  await page.goto('/games/animal-playground');
-  await page.getByRole('button', { name: '동물 20종', exact: true }).click();
-  for (let i = 1; i <= 3; i++) await page.getByRole('button', { name: `${i}번 자리 비어 있음`, exact: true }).click();
-  await page.getByRole('button', { name: '바닷가', exact: true }).click();
-  await page.reload();
-  await expect(page.getByRole('button', { name: '1번 자리 토끼', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '바닷가', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: '모두 지우기', exact: true }).click();
-  await expect(page.getByRole('button', { name: '작품 완성', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: '되돌리기', exact: true }).click();
-  await page.getByRole('button', { name: '작품 완성', exact: true }).click();
-  await page.getByText('탭하여 계속하기').click();
-  await page.getByRole('button', { name: '작품 완성', exact: true }).click();
-  expect((await gameState(page)).gameRecords).toHaveLength(1);
 });
 
 test('rocket can start, move, pause and return to list', async ({ page }) => {
@@ -167,5 +121,5 @@ test('settings removes study limits and resets playground together with learning
   await page.getByRole('button', { name: '초기화', exact: true }).click();
   await expect(page).toHaveURL('/onboarding');
   const scene = await page.evaluate(() => JSON.parse(localStorage.getItem('kidsedu-playground')!).state.scene);
-  expect(scene.cells.every((cell: unknown) => cell === null)).toBe(true);
+  expect(scene.stickers).toEqual([]);
 });

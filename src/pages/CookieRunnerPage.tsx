@@ -384,7 +384,7 @@ export default function CookieRunnerPage() {
   const cameraReady = cameraStatus === 'running' && pose.bodyDetected && pose.calibrationProgress === 1;
   return <div className="mx-auto w-full max-w-7xl space-y-5 px-4 pb-10 pt-4 sm:px-6">
     <header className="flex flex-wrap items-end justify-between gap-3">
-      <div><p className="text-xs font-black tracking-[.22em] text-[#ad6197]">SWEET FOREST · BODY RUN</p><h1 className="mt-1 font-display text-3xl font-black text-[#4b315e] sm:text-4xl">{en ? 'Sweet Forest Dash' : '달콤한 숲 달리기'}</h1><p className="mt-2 text-sm font-semibold text-[#795f83]">{en ? 'Run with a cookie friend through a colorful candy forest.' : '쿠키 친구와 함께 달콤한 숲을 달려요.'}</p></div>
+      <div><h1 className="toy-title mt-1 font-display text-3xl font-black text-[#4b315e] sm:text-4xl">{en ? 'Sweet Forest Dash' : '달콤한 숲 달리기'}</h1><p className="mt-2 text-sm font-semibold text-[#795f83]">{en ? 'Run with a cookie friend through a colorful candy forest.' : '쿠키 친구와 함께 달콤한 숲을 달려요.'}</p></div>
       <Link to="/games" className="rounded-full border border-[#d9b6d4] bg-white/80 px-4 py-2 text-sm font-bold text-[#775778]">← {en ? 'All games' : '게임 목록'}</Link>
     </header>
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">

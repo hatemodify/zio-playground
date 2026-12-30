@@ -10,12 +10,15 @@ interface RewardFacts {
   level: number;
   streak: number;
   gameRecords: GameRecord[];
+  blockPopStage?: number;
   stickers: string[];
 }
 
 export function earnedMilestones(facts: RewardFacts, items: Record<string, ProgressItem>): string[] {
   const completed = Object.values(items).filter((item) => item.completed);
-  const games = new Set(facts.gameRecords.map((record) => record.gameId));
+  const played = new Set(facts.gameRecords.map((record) => record.gameId));
+  if (facts.blockPopStage) played.add('block-pop');
+  const games = new Set(GAME_CONFIGS.filter(game => played.has(game.id)).map(game => game.id));
   const allDone = (ids: string[]) => ids.every((id) => items[id]?.completed);
   return STICKERS.filter((sticker) => {
     if (facts.stickers.includes(sticker.id)) return false;

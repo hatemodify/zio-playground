@@ -57,6 +57,12 @@ export class CookieRunner {
   private lastStage = 1;
   private onEvent?: (event: CookieRunnerEvent) => void;
   private jumpOnly = false;
+  private treesArt = ['tree', 'spruce', 'bush'].map((id) => {
+    if (typeof Image === 'undefined') return null;
+    const image = new Image();
+    image.src = '/assets/toys/items/' + id + '.webp';
+    return image;
+  });
 
   constructor(canvas: HTMLCanvasElement, onEvent?: (event: CookieRunnerEvent) => void) {
     const context = canvas.getContext('2d');
@@ -205,6 +211,12 @@ export class CookieRunner {
     const canopy = stage === 2 ? ['#57b7ce', '#79d3d3', '#b1eee0'] : stage === 3 ? ['#ee7f97', '#ffabc1', '#ffd5ad'] : ['#d965a7', '#f483b5', '#ffb9cf'];
     for (let i = -1; i < 8; i++) {
       const x = i * 185 - offset % 185;
+      const tree = this.treesArt[(i + stage) % this.treesArt.length];
+      if (tree?.naturalWidth) {
+        const size = i % 2 ? 196 : 156;
+        ctx.drawImage(tree, x - size / 2, GROUND - size - 7, size, size);
+        continue;
+      }
       rounded(ctx, x - 7, 282, 15, 120, 7, '#99617c');
       circle(ctx, x - 18, 285, 39, canopy[0]); circle(ctx, x + 19, 275, 42, canopy[1]); circle(ctx, x, 249, 42, canopy[2]);
       ctx.strokeStyle = 'rgba(255,223,242,.65)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x, 266, 28, .15, Math.PI * 1.5); ctx.stroke();

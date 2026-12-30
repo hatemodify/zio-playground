@@ -7,6 +7,7 @@ export default function Picture({ id, label = '', className }: { id: PictureId; 
 }
 
 const TOKENS: Record<string, PictureId> = {
+  '🌸': 'cherry-blossom', '🦋': 'butterfly', '🎈': 'balloon', '☁️': 'cloud', '💖': 'red-heart',
   '🐻': 'bear', '🐶': 'dog', '🦆': 'duck', '🐮': 'cow', '🐴': 'horse', '🦓': 'zebra', '🦉': 'owl', '🐊': 'crocodile', '🐐': 'goat', '🐳': 'whale',
   '🐰': 'rabbit', '🐘': 'elephant', '🦒': 'giraffe', '🐒': 'monkey', '🐼': 'panda', '🦛': 'hippo', '🐷': 'pig',
   '🦜': 'parrot', '🐧': 'penguin', '🐍': 'snake', '🍎': 'apple', '🍌': 'banana', '🥕': 'carrot', '🥦': 'broccoli',

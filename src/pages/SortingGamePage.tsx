@@ -1,3 +1,4 @@
+import { useCheckpoint } from '@/hooks/use-checkpoint';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -12,7 +13,8 @@ const TOTAL_ROUNDS = 5;
 
 export default function SortingGamePage() {
   const navigate = useNavigate();
-  const { state: gameState, start, addScore, finish, reset, score, calculateStars, earnedStickers } = useGameLogic({ gameId: 'sorting' });
+  const game = useGameLogic({ gameId: 'sorting' });
+  const { state: gameState, start, addScore, wrongAnswer, finish, reset, score, calculateStars, earnedStickers } = game;
   const { play } = useSound();
 
   const [round, setRound] = useState(0);
@@ -50,6 +52,14 @@ export default function SortingGamePage() {
   useEffect(() => () => {
     if (nextRound.current !== null) clearTimeout(nextRound.current);
   }, []);
+
+  useCheckpoint(game, { round, orderedItems, shuffledItems, slots, selectedIndex }, saved => {
+    setRound(saved.round);
+    setOrderedItems(saved.orderedItems);
+    setShuffledItems(saved.shuffledItems);
+    setSlots(saved.slots);
+    setSelectedIndex(saved.selectedIndex);
+  }, slots.includes(null));
 
   const handleItemClick = useCallback((index: number) => {
     if (shuffledItems[index].placed) return;
@@ -92,10 +102,11 @@ export default function SortingGamePage() {
       }
     } else {
       // Wrong placement
-      play('wrong');
+      wrongAnswer({ prompt:orderedItems.map((char,i) => i===slotIndex ? '?' : char).join(' · '),
+        options:shuffledItems.map(item=>item.character), answer:correctChar });
       setSelectedIndex(null);
     }
-  }, [selectedIndex, slots, shuffledItems, orderedItems, play, addScore, round, finish, startRound]);
+  }, [selectedIndex, slots, shuffledItems, orderedItems, play, addScore, round, finish, startRound, wrongAnswer]);
 
   const handleRestart = useCallback(() => {
     setShowReward(true);
@@ -129,7 +140,7 @@ export default function SortingGamePage() {
     <div className="flex flex-col gap-6 px-4 pb-6 pt-2">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-games">순서 맞추기</h2>
+        <h2 className="toy-title text-xl font-bold text-games">순서 맞추기</h2>
         <span className="text-sm font-medium text-text-medium">
           {round + 1} / {TOTAL_ROUNDS}
         </span>
@@ -193,8 +204,7 @@ export default function SortingGamePage() {
               if (!fillGap) { handleItemClick(i); return; }
               const gap = slots.indexOf(null);
               if (gap < 0) return;
-              if (orderedItems[gap] === item.character) handleSlotClick(gap, i);
-              else play('wrong');
+              handleSlotClick(gap, i);
             }}
             whileTap={{ scale: 0.9 }}
             layout

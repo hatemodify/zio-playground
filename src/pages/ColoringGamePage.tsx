@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from 'react';
+import { readArt, saveArt } from '@/lib/gallery';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import Button from '@/components/ui/Button';
@@ -39,6 +40,25 @@ export default function ColoringGamePage() {
   const language = useSettingsStore((state) => state.language);
   const { play } = useSound();
   const game = useGameLogic({ gameId: 'coloring', category: 'play' });
+  const [saveStatus, setSaveStatus] = useState<'saved'|'failed'|null>(null);
+  const notice = saveStatus && <p role="status" className="text-sm font-bold text-teal-800">{saveStatus === 'saved'
+    ? (language === 'en' ? 'Saved to your gallery' : '작품함에 저장했어요!')
+    : (language === 'en' ? 'Check device storage.' : '기기 저장 공간을 확인해 주세요.')}</p>;
+  function save(data: Parameters<typeof saveArt>[0]) {
+    void saveArt(data).then(()=>setSaveStatus('saved')).catch(()=>setSaveStatus('failed'));
+  }
+  const { start } = game;
+  useEffect(()=>{
+    const key = new URLSearchParams(location.search).get('art');
+    if (!key) return;
+    let active = true;
+    void readArt(key).then(item=>{
+      if (!active || !item || item.kind !== 'color') return;
+      const source = COLORING_PAGES.find(p=>p.id === item.page);
+      if (source) { setPage(source); setHistory([item.fills]); start(1); }
+    }).catch(()=>setSaveStatus('failed'));
+    return ()=>{active=false;};
+  },[start]);
   const [category, setCategory] = useState<ColoringCategory>('animals');
   const [specialPage, setSpecialPage] = useState<SpecialColoringPage | null>(null);
   const [remoteImage, setRemoteImage] = useState<string | null>(null);
@@ -53,15 +73,19 @@ export default function ColoringGamePage() {
   const filled = page?.regions.filter((region) => fills[region.id]).length ?? 0;
 
   function select(next: ColoringPage) {
-    setPage(next); setHistory([{}]); setCursor(0); setEraserSelected(false); setShowReward(true); game.start(1); play('card_flip');
+    setSaveStatus(null); setPage(next); setHistory([{}]); setCursor(0); setEraserSelected(false); setShowReward(true); game.start(1); play('card_flip');
   }
   function paint(id: string) {
     if (!page || game.state !== 'playing' || (eraserSelected ? !fills[id] : fills[id] === color)) return;
+    setSaveStatus(null);
     const next = { ...fills };
     if (eraserSelected) delete next[id];
     else next[id] = color;
     setHistory([...history.slice(0, cursor + 1), next]); setCursor(cursor + 1); play('drag_drop');
-    if (!eraserSelected && page.regions.every((region) => next[region.id])) game.finish(1);
+    if (!eraserSelected && page.regions.every((region) => next[region.id])) {
+      save({kind:'color',page:page.id,fills:next});
+      game.finish(1);
+    }
   }
   function editFinished() { setEraserSelected(true); setShowReward(false); game.start(1); }
   function back() { game.reset(); setPage(null); }
@@ -69,6 +93,7 @@ export default function ColoringGamePage() {
   function openRemote(next: SpecialColoringPage) { setRemoteImage(null); setSpecialPage(next); setShowReward(true); game.start(1); }
 
   if (specialPage && remoteImage) return <div className="art-studio flex flex-col items-center gap-4 px-4 py-6">
+    {notice}
     <span className="studio-pill">MY LITTLE GALLERY</span>
     <h1 className="text-2xl font-extrabold text-slate-800">{language === 'en' ? `Your ${specialPage.nameEn} is complete!` : `나만의 ${specialPage.nameKo} 완성!`}</h1>
     <div className="finished-art"><img src={remoteImage} alt={language === 'en' ? `Your colored ${specialPage.nameEn} picture` : `완성한 ${specialPage.nameKo} 색칠 그림`} className="w-full" /></div>
@@ -77,7 +102,7 @@ export default function ColoringGamePage() {
   </div>;
 
   if (specialPage) return <Suspense fallback={<p className="px-4 py-8 text-center text-slate-600">도안을 준비하고 있어요…</p>}>
-    <RemotePdfColoring page={specialPage} onBack={backFromRemote} onComplete={(image) => { setRemoteImage(image); game.finish(1); }} />
+    <RemotePdfColoring page={specialPage} onBack={backFromRemote} onComplete={(image) => { setRemoteImage(image); save({kind:'pdf',image}); game.finish(1); }} />
   </Suspense>;
 
   if (!page) return <div className="art-studio flex flex-col gap-5 px-4 pb-6 pt-3">
@@ -98,6 +123,7 @@ export default function ColoringGamePage() {
   </div>;
 
   if (finished) return <div className="art-studio flex flex-col items-center gap-4 px-4 py-6">
+    {notice}
     <span className="studio-pill">MY LITTLE GALLERY</span><h1 className="text-2xl font-extrabold text-slate-800">{language === 'en' ? `Your ${translateKorean(page.name)} is complete!` : `나만의 ${page.name} 완성!`}</h1>
     <div className="finished-art"><ColoringArtwork page={page} fills={fills} className="w-full" /><p className="mt-3 text-center text-sm font-bold text-slate-500">세상에 하나뿐인 나의 작품</p></div>
     <div className="flex flex-wrap justify-center gap-3"><Button variant="secondary" onClick={editFinished}>{language === 'en' ? 'Edit Picture' : '그림 수정'}</Button><Button variant="secondary" onClick={back}>다시 하기</Button><Button onClick={() => navigate('/games')}>게임 목록</Button></div>
@@ -107,6 +133,9 @@ export default function ColoringGamePage() {
   return <div className="art-studio flex flex-col gap-4 px-4 pb-6 pt-3">
     <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><button className="rounded-xl bg-white px-3 py-2 text-sm font-bold text-teal-700" aria-label="다른 그림 선택" onClick={back}>← 다른 그림</button><h1 className="text-xl font-extrabold text-slate-800">{page.name}</h1></div><UndoRedoControls canUndo={cursor > 0} canRedo={cursor < history.length - 1} onUndo={() => setCursor(cursor - 1)} onRedo={() => setCursor(cursor + 1)} /></div>
     <div className="flex items-center gap-3"><progress aria-label="색칠 진행" value={filled} max={page.regions.length} className="h-2 flex-1 accent-teal-600" /><span className="text-sm font-bold text-teal-700">{filled}/{page.regions.length}</span></div>
+    <div className="flex items-center justify-end gap-3">{notice}
+      <button className="trail-pill" disabled={!filled} onClick={()=>save({kind:'color',page:page.id,fills})}>{language === 'en' ? 'Save' : '작품 저장'}</button>
+    </div>
     <div className="painting-stage"><div className="art-reference"><img src={page.source} alt={`${page.name} 완성 예시`} /><span>이렇게 칠해도 좋아요</span></div><ColoringArtwork page={page} fills={fills} onFill={paint} eraseMode={eraserSelected} className="coloring-canvas" /></div>
     <div className="paint-toolbox"><p className="mb-3 text-center text-sm font-bold text-slate-600">{eraserSelected ? language === 'en' ? 'Tap a colored area to erase it.' : '색칠한 영역을 눌러 지워 보세요.' : '원하는 색을 골라 그림을 톡!'}</p><div className="paint-color-grid">{COLORS.map((item) => <button key={item.value} className={`paint-color ${!eraserSelected && item.value === color ? 'paint-color-selected' : ''}`} style={{ background: item.value }} onClick={() => { setColor(item.value); setEraserSelected(false); }} aria-label={`색상 ${item.name}`} aria-pressed={!eraserSelected && item.value === color}><span className="sr-only">{item.name}</span></button>)}<label className={`paint-custom-color ${!eraserSelected && !COLORS.some((item) => item.value === color) ? 'paint-color-selected' : ''}`}>
       <input type="color" value={color} onChange={(event) => { setColor(event.target.value); setEraserSelected(false); }} aria-label="내 색 만들기" />
