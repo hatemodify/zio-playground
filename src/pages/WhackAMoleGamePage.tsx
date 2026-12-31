@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { PictureToken } from '@/components/games/Picture';
+import { ArcadeArt, Hearts } from '@/components/games/Arcade';
+import { AdventureFrame } from '@/components/games/AdventureFrame';
 import Button from '@/components/ui/Button';
-import { CharacterDdori, RewardCelebration } from '@/components/features';
+import { RewardCelebration } from '@/components/features';
 import ConfettiShower from '@/components/features/ConfettiShower';
 import { useSound } from '@/hooks/use-sound';
 import { useGameLogic } from '@/hooks/use-game-logic';
 import { useSettingsStore } from '@/stores/settings-store';
-import { cn } from '@/lib/cn';
 
-const VEHICLES = ['🚗', '🚌', '🚜', '✈️', '🚁', '🚂', '🚒', '🚑', '🏎️'];
+
+const DRIVERS = ['mole-berry', 'mole-blue', 'mole-honey'];
 const HOLE_COUNT = 9;
 const MAX_LIVES = 3;
 const STAGES = [
@@ -20,7 +21,7 @@ const STAGES = [
 ] as const;
 const TOTAL_GOAL = STAGES.reduce((total, stage) => total + stage.goal, 0);
 
-interface Mole { id: number; holeIndex: number; emoji: string; isBomb: boolean }
+interface Mole { id: number; holeIndex: number; art: string; isBomb: boolean }
 interface Feedback { id: number; holeIndex: number; type: 'hit' | 'bomb' }
 type Phase = 'playing' | 'stage-clear' | 'game-over' | 'complete';
 
@@ -40,6 +41,8 @@ export default function WhackAMoleGamePage() {
   const [failureReason, setFailureReason] = useState<'time' | 'lives'>('time');
   const [showReward, setShowReward] = useState(true);
   const deadline = useRef(0);
+  const [paused, setPaused] = useState(false);
+  const remainingMs = useRef(0);
   const moleId = useRef(0);
   const hitIds = useRef(new Set<number>());
   const livesRef = useRef(MAX_LIVES);
@@ -47,7 +50,7 @@ export default function WhackAMoleGamePage() {
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gameOverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stage = STAGES[stageIndex];
-  const canPlay = gameState === 'playing' && phase === 'playing' && lives > 0;
+  const canPlay = gameState === 'playing' && phase === 'playing' && lives > 0 && !paused;
   const copy = (ko: string, en: string) => language === 'en' ? en : ko;
 
   const startGame = useCallback(() => {
@@ -58,6 +61,7 @@ export default function WhackAMoleGamePage() {
     livesRef.current = MAX_LIVES;
     stageHitsRef.current = 0;
     deadline.current = Date.now() + STAGES[0].seconds * 1000;
+    setPaused(false);
     setStageIndex(0);
     setPhase('playing');
     setTimeLeft(STAGES[0].seconds);
@@ -106,8 +110,8 @@ export default function WhackAMoleGamePage() {
       const id = ++moleId.current;
       const holeIndex = Math.floor(Math.random() * HOLE_COUNT);
       const isBomb = Math.random() < stage.bombChance;
-      const emoji = isBomb ? '💣' : VEHICLES[Math.floor(Math.random() * VEHICLES.length)];
-      setActiveMoles((current) => [...current.filter((mole) => mole.holeIndex !== holeIndex), { id, holeIndex, emoji, isBomb }]);
+      const art = isBomb ? 'bomb' : DRIVERS[Math.floor(Math.random() * DRIVERS.length)];
+      setActiveMoles((current) => [...current.filter((mole) => mole.holeIndex !== holeIndex), { id, holeIndex, art, isBomb }]);
       schedule(() => setActiveMoles((current) => current.filter((mole) => mole.id !== id)), stage.visibleMs);
       schedule(spawn, stage.spawnMin + Math.random() * stage.spawnRange);
     };
@@ -117,6 +121,24 @@ export default function WhackAMoleGamePage() {
       timers.forEach(clearTimeout);
     };
   }, [canPlay, stage]);
+
+  const pause = useCallback(() => {
+    if (!canPlay) return;
+    remainingMs.current = Math.max(0, deadline.current - Date.now());
+    setPaused(true);
+    setActiveMoles([]);
+  }, [canPlay]);
+
+  useEffect(() => {
+    const hide = () => { if (document.hidden) pause(); };
+    document.addEventListener('visibilitychange', hide);
+    return () => document.removeEventListener('visibilitychange', hide);
+  }, [pause]);
+
+  function resume() {
+    deadline.current = Date.now() + remainingMs.current;
+    setPaused(false);
+  }
 
   const handleWhack = (mole: Mole) => {
     if (!canPlay || livesRef.current <= 0 || hitIds.current.has(mole.id)) return;
@@ -173,49 +195,75 @@ export default function WhackAMoleGamePage() {
   };
 
   if (phase === 'game-over') return <section className="mx-auto flex min-h-[55vh] max-w-lg flex-col items-center justify-center gap-5 px-5 text-center">
-    <span className="text-7xl" aria-hidden="true">{failureReason === 'lives' ? '💥' : '⏰'}</span>
+    <div className="w-32"><ArcadeArt name="mole-blue" /></div>
     <h2 className="text-3xl font-extrabold text-amber-950">{copy('한 번 더 도전해요!', 'Try again!')}</h2>
-    <p className="text-base font-bold text-amber-800">{failureReason === 'lives' ? copy('폭탄에 하트를 모두 잃었어요.', 'The bombs took all your hearts.') : copy('시간이 끝났어요. 탈것을 더 잡아 봐요!', 'Time is up. Try catching more vehicles!')}</p>
+    <p className="text-base font-bold text-amber-800">{failureReason === 'lives' ? copy('폭탄에 하트를 모두 잃었어요.', 'The bombs took all your hearts.') : copy('시간이 끝났어요. 두더지를 더 잡아 봐요!', 'Time is up. Try catching more moles!')}</p>
     <div className="flex gap-3"><Button variant="primary" size="lg" onClick={startGame}>{copy('다시 하기', 'Play again')}</Button><Button variant="secondary" size="lg" onClick={() => navigate('/games')}>{copy('게임 목록', 'Games')}</Button></div>
   </section>;
 
   if (gameState === 'success' || gameState === 'reward') return <section className="mx-auto flex min-h-[55vh] max-w-lg flex-col items-center justify-center gap-5 px-5 text-center">
     <RewardCelebration type="game_complete" stars={calculateStars(score)} newStickers={earnedStickers} open={gameState === 'reward' && showReward} onDismiss={() => setShowReward(false)} />
-    <span className="text-7xl" aria-hidden="true">🏆</span>
+    <img width="116" alt="" src="/assets/toys/fluent/trophy.png" />
     <h2 className="text-3xl font-extrabold text-amber-950">{copy('3단계 모두 성공!', 'All 3 stages cleared!')}</h2>
-    <p className="text-lg font-bold text-amber-800">{copy(`${score}마리 잡았어요!`, `You caught ${score} vehicles!`)}</p>
+    <p className="text-lg font-bold text-amber-800">{copy(`${score}마리 잡았어요!`, `You caught ${score} moles!`)}</p>
     <div className="flex gap-3"><Button variant="primary" size="lg" onClick={startGame}>{copy('다시 하기', 'Play again')}</Button><Button variant="secondary" size="lg" onClick={() => navigate('/games')}>{copy('게임 목록', 'Games')}</Button></div>
   </section>;
 
-  return <section className="mx-auto w-full max-w-[780px] px-2 pb-8 pt-2 sm:px-4">
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 px-3 py-3 shadow-sm sm:px-5">
-      <div><h2 className="toy-title text-2xl font-extrabold text-games sm:text-3xl">{copy('두더지 잡기', 'Whack-a-Mole')}</h2><p className="text-sm font-bold text-amber-800">{copy(`${stageIndex + 1}단계 · ${stage.name}`, `Stage ${stageIndex + 1} · ${stage.englishName}`)}</p></div>
-      <div className="flex items-center gap-3 text-sm font-extrabold sm:text-lg"><span>{score}{copy('점', ' pts')}</span><span className={cn('rounded-full px-3 py-1', timeLeft <= 5 ? 'bg-red-100 text-red-700' : 'bg-amber-200 text-amber-900')}>{timeLeft}{copy('초', 's')}</span></div>
-    </div>
-    <div className="mb-3 rounded-2xl bg-white px-4 py-3 shadow-sm">
-      <div className="mb-2 flex items-center justify-between gap-2"><span className="text-sm font-extrabold text-amber-950">{copy(`탈것 ${stageHits} / ${stage.goal}`, `Vehicles ${stageHits} / ${stage.goal}`)}</span><span aria-label={copy(`라이프 ${lives}개`, `${lives} lives`)} className="text-xl tracking-widest text-rose-500">{'♥'.repeat(lives)}<span className="text-slate-300">{'♡'.repeat(MAX_LIVES - lives)}</span></span></div>
-      <div className="h-3 overflow-hidden rounded-full bg-amber-100" role="progressbar" aria-label={copy('단계 목표', 'Stage goal')} aria-valuenow={stageHits} aria-valuemin={0} aria-valuemax={stage.goal}><div className="h-full rounded-full bg-emerald-500 transition-[width] duration-200" style={{ width: `${stageHits / stage.goal * 100}%` }} /></div>
-    </div>
-
-    <div className="pop-meadow relative mx-auto grid w-full max-w-[680px] grid-cols-3 gap-2.5 rounded-[28px] border-4 border-amber-400 bg-gradient-to-b from-amber-200 to-orange-300 p-2.5 shadow-[0_10px_0_#bd7338] sm:gap-4 sm:p-4" aria-label={copy('두더지 잡기 게임판', 'Whack-a-Mole board')}>
-      {Array.from({ length: HOLE_COUNT }, (_, index) => {
-        const mole = activeMoles.find((item) => item.holeIndex === index);
-        const effect = feedback?.holeIndex === index ? feedback : null;
-        return <motion.button key={index} type="button" aria-label={copy(`구멍 ${index + 1}`, `Hole ${index + 1}`)} data-kind={mole ? mole.isBomb ? 'bomb' : 'vehicle' : 'empty'} data-feedback={effect?.type} disabled={!canPlay || !mole} onClick={() => mole && handleWhack(mole)} whileTap={canPlay && mole ? { scale: 0.95 } : undefined} className={cn('relative flex aspect-square min-h-[104px] items-center justify-center overflow-hidden rounded-[24px] border-[3px] border-amber-600/35 bg-gradient-to-b from-amber-50 to-amber-200 shadow-inner touch-manipulation select-none', effect?.type === 'bomb' && 'border-rose-500 bg-rose-200', effect?.type === 'hit' && 'border-emerald-400 bg-emerald-100')}>
-          <span className="absolute bottom-3 h-[22%] w-[75%] rounded-[50%] bg-amber-950/30 blur-[1px]" aria-hidden="true" />
-          <AnimatePresence>{mole && <motion.span key={mole.id} className="relative z-10 text-5xl leading-none sm:text-7xl" initial={reducedMotion ? false : { y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={reducedMotion ? undefined : { y: 50, opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 25 }}><PictureToken value={mole.emoji} /></motion.span>}</AnimatePresence>
-          <AnimatePresence>{effect?.type === 'hit' && <motion.span key={`hit-${effect.id}`} className="absolute z-20 text-2xl font-black text-emerald-700" initial={reducedMotion ? false : { scale: 0.5, y: 0 }} animate={{ scale: 1.4, y: -18, opacity: reducedMotion ? 1 : 0 }} transition={{ duration: 0.65 }}>+1</motion.span>}</AnimatePresence>
-          <AnimatePresence>{effect?.type === 'bomb' && <motion.span key={`bomb-${effect.id}`} className="absolute inset-0 z-20 grid place-items-center bg-rose-500/35" initial={reducedMotion ? false : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}><span className="text-5xl drop-shadow-lg sm:text-7xl" aria-hidden="true">💥</span><span className="absolute bottom-2 rounded-full bg-rose-700 px-2 py-0.5 text-sm font-black text-white">-1 ♥</span></motion.span>}</AnimatePresence>
-        </motion.button>;
-      })}
-      {phase === 'stage-clear' && <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 rounded-[24px] bg-amber-950/80 px-5 text-center text-white" role="dialog" aria-label={copy('단계 성공', 'Stage cleared')}>
-        <ConfettiShower />
-        <span className="relative z-10 text-6xl" aria-hidden="true">🌟</span>
-        <h3 className="relative z-10 text-2xl font-extrabold sm:text-4xl">{copy(`${stageIndex + 1}단계 성공!`, `Stage ${stageIndex + 1} cleared!`)}</h3>
-        <p className="relative z-10 text-sm font-semibold">{copy('다음 단계에서는 탈것이 더 빨리 나와요.', 'Vehicles come out faster in the next stage.')}</p>
-        <Button variant="primary" size="lg" className="relative z-10" onClick={nextStage}>{copy('다음 단계', 'Next stage')}</Button>
-      </div>}
-    </div>
-    <div className="mt-5 flex justify-center"><CharacterDdori expression={stageIndex === 2 ? 'excited' : 'happy'} size="sm" message={copy('탈것을 잡고 폭탄은 피하세요!', 'Catch vehicles and avoid bombs!')} /></div>
-  </section>;
+  return <AdventureFrame title={copy('두더지 잡기', 'Whack-a-Mole')}
+    subtitle={copy('자동차를 탄 두더지를 톡! 폭탄은 피하세요.', 'Tap the mole drivers and avoid bombs.')}>
+    <section className="arcade-console mole-console">
+      <div className="arcade-hud">
+        <b className="arcade-stage">{copy(`${stageIndex + 1}단계 · ${stage.name}`, `Stage ${stageIndex + 1} · ${stage.englishName}`)}</b>
+        <span>{score}{copy('점', ' pts')}</span>
+        <Hearts count={lives} label={copy(`라이프 ${lives}개`, `${lives} lives`)} />
+        <span className={timeLeft <= 5 ? 'text-rose-600' : 'text-teal-800'}>{timeLeft}{copy('초', 's')}</span>
+        <button className="arcade-small" onClick={pause} disabled={!canPlay}>{copy('잠깐 쉬기','Pause')}</button>
+      </div>
+      <div className="mole-goal">
+        <ArcadeArt name={DRIVERS[stageIndex]} />
+        <span>{stageHits} / {stage.goal}</span>
+        <progress aria-label={copy('단계 목표', 'Stage goal')} aria-valuenow={stageHits} aria-valuemin={0} aria-valuemax={stage.goal}
+          value={stageHits} max={stage.goal} />
+      </div>
+      <div className="pop-meadow" aria-label={copy('두더지 잡기 게임판', 'Whack-a-Mole board')}>
+        <div className="mole-grid">
+          {Array.from({ length: HOLE_COUNT }, (_, index) => {
+            const mole = activeMoles.find(item => item.holeIndex === index);
+            const effect = feedback?.holeIndex === index ? feedback : null;
+            return <button type="button" key={index} className="mole-hole"
+              aria-label={copy(`구멍 ${index + 1}`, `Hole ${index + 1}`)}
+              aria-description={mole ? mole.isBomb ? copy('폭탄', 'Bomb') : copy('두더지', 'Mole') : undefined}
+              data-kind={mole ? mole.isBomb ? 'bomb' : 'vehicle' : 'empty'} data-feedback={effect?.type}
+              disabled={!canPlay || !mole} onClick={() => mole && handleWhack(mole)}>
+              <AnimatePresence>
+                {mole && <motion.span key={mole.id} className="mole-driver"
+                  initial={reducedMotion ? false : { y: '65%', scale: .48, opacity: 0 }}
+                  animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: .7 }}
+                  transition={{ type: 'spring', stiffness: 475, damping: 23 }}>
+                  <ArcadeArt name={mole.art} />
+                </motion.span>}
+              </AnimatePresence>
+              {effect && <motion.span className="mole-points" key={effect.id}
+                initial={reducedMotion ? false : { scale: .55, y: 10 }}
+                animate={{ scale: 1, y: reducedMotion ? 0 : -18 }} transition={{ duration: .26 }}>
+                {effect.type === 'hit' ? '+1' : '-1 ♥'}
+              </motion.span>}
+            </button>;
+          })}
+        </div>
+        {paused && <div className="arcade-overlay"><button className="adventure-primary" onClick={resume}>{copy('계속하기', 'Resume')}</button></div>}
+        {phase === 'stage-clear' && <div className="arcade-overlay" role="dialog" aria-label={copy('단계 성공', 'Stage cleared')}>
+          <ConfettiShower />
+          <div className="relative mx-auto w-20"><ArcadeArt name={DRIVERS[stageIndex + 1]} /></div>
+          <h3 className="relative">{copy(`${stageIndex + 1}단계 성공!`, `Stage ${stageIndex + 1} cleared!`)}</h3>
+          <p className="relative font-bold">{copy('다음에는 두더지가 더 빨리 나와요.', 'The moles pop up faster next time.')}</p>
+          <Button variant="primary" size="lg" className="relative" onClick={nextStage}>{copy('다음 단계', 'Next stage')}</Button>
+        </div>}
+      </div>
+      <div className="mole-legend">
+        <ArcadeArt name="mole-blue" />{copy('톡톡 잡아요', 'Tap the moles')}
+        <ArcadeArt name="bomb" />{copy('누르지 않아요', 'Avoid bombs')}
+      </div>
+    </section>
+  </AdventureFrame>;
 }

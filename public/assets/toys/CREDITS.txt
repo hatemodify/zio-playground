@@ -21,3 +21,8 @@ See fluent/LICENSE.txt for the full notice. The emoji files are renamed, unmodif
 font/jua.woff2 · Jua by The Jua Project Authors · SIL Open Font License 1.1
 Converted to WOFF2 for local use. See font/OFL.txt.
 https://github.com/google/fonts/tree/main/ofl/jua
+
+arcade/*.webp · Original Blender renders for the four arcade games.
+The garden, race village and candy grove include Tiny Treats CC0 plants and houses
+from Pretty Park and Homely House. The characters, vehicles, sky and gameplay items
+are original KidsEdu models.

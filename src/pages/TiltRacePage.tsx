@@ -1,3 +1,5 @@
+import { ArcadeTips, PlayKeys, RunHud, RunOverlay, RunProgress } from '@/components/games/Arcade';
+import { AdventureFrame } from '@/components/games/AdventureFrame';
 import { useEffect, useRef, useState } from 'react';
 import RewardCelebration from '@/components/features/RewardCelebration';
 import { RaceReadyCountdown, RaceSidestepDetector } from '@/motion/raceControl';
@@ -15,10 +17,8 @@ type Notice = 'ready' | 'cameraReady' | 'calibrating' | 'countdown' | 'racing' |
 const BONES = [[0, 1], [0, 2], [1, 3], [2, 3], [2, 4], [3, 5], [4, 6], [5, 7]] as const;
 const EMPTY: PoseSnapshot = { state: 'NO_BODY', action: 'NONE', bodyDetected: false, confidence: 0, hipDeltaY: 0, shoulderDeltaY: 0, centerDeltaX: 0, calibrationProgress: 0, lastActionAt: null, message: '카메라를 시작하고 전신이 보이도록 서 주세요.' };
 const INITIAL_STATS: RaceStats = { phase: 'ready', distance: 0, finish: 1800, score: 0, hearts: 3, stage: 1, speed: 0, coins: 0, fps: 0, lane: 2 };
-const primary = 'min-h-12 rounded-2xl bg-[#56e3c5] px-5 py-3 font-black text-[#14223a] shadow-[0_5px_0_#319d89] transition active:translate-y-1 active:shadow-none disabled:opacity-45';
-const secondary = 'min-h-12 rounded-2xl border border-white/30 bg-white/10 px-5 py-3 font-bold text-white transition hover:bg-white/20 disabled:opacity-45';
 const noticeText: Record<Notice, { ko: string; en: string }> = {
-  ready: { ko: '카메라를 켜고 화면 중앙에서 보정해 주세요.', en: 'Start the camera and stand in the center to calibrate.' },
+  ready: { ko: '화면 버튼이나 키보드 방향키로 운전해요.', en: 'Steer with the buttons or arrow keys.' },
   cameraReady: { ko: '전신이 보이도록 서 주세요.', en: 'Stand where your full body is visible.' },
   calibrating: { ko: '중앙에서 2~3초 동안 가만히 서 주세요.', en: 'Stand still in the center for 2–3 seconds.' },
   countdown: { ko: '인식됐어요! 잠시 후 자동으로 출발해요.', en: 'Body detected! The race starts automatically.' },
@@ -47,7 +47,7 @@ export default function TiltRacePage() {
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [preview, setPreview] = useState(true);
   const [skeleton, setSkeleton] = useState(true);
-  const [debug, setDebug] = useState(true);
+  const [debug, setDebug] = useState(false);
   const [earned, setEarned] = useState<string[]>([]);
   const [showReward, setShowReward] = useState(false);
   const [lastMove, setLastMove] = useState<'LEFT' | 'RIGHT' | null>(null);
@@ -123,7 +123,16 @@ export default function TiltRacePage() {
   useEffect(() => () => stopCameraRef.current(), []);
 
   useEffect(() => {
-    const onVisibility = () => { if (document.hidden && cameraRunningRef.current) stopCameraRef.current(); };
+    const onVisibility = () => {
+      if (!document.hidden) return;
+      if (cameraRunningRef.current) stopCameraRef.current();
+      if (gameRef.current?.stats.phase === 'running') {
+        gameRef.current.pause();
+        pauseReasonRef.current = 'manual';
+        setStats(gameRef.current.stats);
+        setNotice('paused');
+      }
+    };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
@@ -183,6 +192,15 @@ export default function TiltRacePage() {
     return () => { window.removeEventListener('keydown', down); };
   }, []);
 
+  function cameraFailed(cause: unknown) {
+    stopCameraRef.current();
+    setCameraStatus('error');
+    if (gameRef.current?.stats.phase === 'ready') setNotice('ready');
+    setError(cause instanceof DOMException && cause.name === 'NotAllowedError'
+      ? (en ? 'Allow camera access or play using the buttons.' : '카메라를 허용하거나 화면 버튼으로 놀 수 있어요.')
+      : (en ? 'Motion controls are unavailable. Try the buttons or arrow keys.' : '몸을 인식할 수 없어요. 화면 버튼이나 방향키로 놀아 봐요.'));
+  }
+
   async function startCamera() {
     if (cameraStartingRef.current || cameraRunningRef.current || !videoRef.current) return;
     cameraStartingRef.current = true;
@@ -190,9 +208,7 @@ export default function TiltRacePage() {
     setError('');
     setCameraStatus('loading');
     if (!navigator.mediaDevices?.getUserMedia || !window.Worker || !window.createImageBitmap) {
-      cameraStartingRef.current = false;
-      setError(en ? 'Camera or video processing is unavailable. Use HTTPS or localhost in a current browser.' : '이 브라우저에서는 카메라 또는 영상 처리를 사용할 수 없습니다. HTTPS나 localhost에서 최신 브라우저로 열어 주세요.');
-      setCameraStatus('error');
+      cameraFailed(null);
       return;
     }
     try {
@@ -227,12 +243,7 @@ export default function TiltRacePage() {
       worker.onmessage = (event: MessageEvent<WorkerMessage>) => {
         if (!cameraRunningRef.current || cameraRunIdRef.current !== runId) return;
         const data = event.data;
-        if (data.type === 'error') {
-          stopCameraRef.current();
-          setError(`Pose: ${data.message}`);
-          setCameraStatus('error');
-          return;
-        }
+        if (data.type === 'error') { cameraFailed(data.message); return; }
         if (data.type === 'ready') {
           workerReadyRef.current = true;
           setCameraStatus('running');
@@ -291,9 +302,7 @@ export default function TiltRacePage() {
         }
       };
       worker.onerror = event => {
-        stopCameraRef.current();
-        setError(`Pose worker: ${event.message}`);
-        setCameraStatus('error');
+        if (cameraRunIdRef.current === runId) cameraFailed(event.message);
       };
       worker.postMessage({ type: 'init', baseUrl: new URL(import.meta.env.BASE_URL, location.href).href, childMode: true });
       const loop = (now: number) => {
@@ -325,10 +334,7 @@ export default function TiltRacePage() {
               if (!cameraRunningRef.current || cameraRunIdRef.current !== runId || !workerRef.current) { bitmap.close(); return; }
               workerRef.current.postMessage({ type: 'frame', bitmap, capturedAt, crop }, [bitmap]);
             }).catch(cause => {
-              if (cameraRunIdRef.current !== runId) return;
-              stopCameraRef.current();
-              setError(`Video frame: ${String(cause)}`);
-              setCameraStatus('error');
+              if (cameraRunIdRef.current === runId) cameraFailed(cause);
             });
           }
         }
@@ -351,15 +357,7 @@ export default function TiltRacePage() {
       };
       cameraFrameRef.current = requestAnimationFrame(loop);
     } catch (cause) {
-      if (cameraRunIdRef.current !== runId) return;
-      stopCameraRef.current();
-      const message = cause instanceof DOMException && cause.name === 'NotAllowedError'
-        ? (en ? 'Allow camera access.' : '카메라 권한을 허용해 주세요.')
-        : cause instanceof DOMException && cause.name === 'NotFoundError'
-          ? (en ? 'No camera was found.' : '카메라를 찾을 수 없습니다.')
-          : cause instanceof Error ? cause.message : String(cause);
-      setError(message);
-      setCameraStatus('error');
+      if (cameraRunIdRef.current === runId) cameraFailed(cause);
     }
   }
 
@@ -367,6 +365,8 @@ export default function TiltRacePage() {
   const poseCentered = poseReady && Math.abs(pose.centerDeltaX) < 0.12;
 
   function startPractice() {
+    setError('');
+    if (cameraRunningRef.current || cameraStartingRef.current) stopCamera();
     runModeRef.current = 'practice';
     pauseReasonRef.current = null;
     countdownRef.current.reset();
@@ -424,43 +424,81 @@ export default function TiltRacePage() {
         : 'Step back until your full body, including ankles, is visible.'
     : pose.message || (poseReady && !poseCentered ? '화면 중앙으로 돌아오면 자동 출발해요.' : '인식됐어요! 곧 자동 출발해요. 옆으로 움직이면 차선이 바뀝니다.');
 
-  return <div className="mx-auto w-full max-w-6xl space-y-5 px-4 pb-8 pt-4 text-slate-800 sm:px-6">
-    <header className="flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="toy-title mt-1 font-display text-3xl font-black sm:text-4xl">{en ? "Ddori's Driving Challenge" : '또리의 드라이브 챌린지'}</h1><p className="mt-2 text-sm text-slate-600">{en ? 'Step sideways in front of a fixed camera to change lanes. The car stays in its new lane.' : '고정된 카메라 앞에서 옆으로 움직이면 차선이 바뀌고, 자동차는 그 차선에 머물러요.'}</p></div>
-      <div className="flex flex-wrap gap-2"><div className="rounded-full bg-[#172b4d] px-4 py-2 text-sm font-black text-[#8ff0d7]">3 STAGES · 1,800m</div><div className="rounded-full bg-[#fce1b0] px-4 py-2 text-sm font-black text-[#8b5225]">{en ? 'BEST' : '최고 기록'} {bestScore.toLocaleString()}</div></div>
-    </header>
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)]">
-      <section className="overflow-hidden rounded-[30px] border-[5px] border-[#86dce8] bg-[#2b558f] p-2 shadow-[0_20px_60px_rgba(23,73,129,.22)] sm:p-4" aria-label={en ? 'Racing game' : '레이싱 게임'}>
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 font-black text-white"><span className="text-sm tracking-widest text-[#8ff0d7]">BODY RACE</span><span className="text-sm">STAGE {stats.stage} / 3</span><span className="text-sm" aria-label={en ? `${stats.hearts} hearts left` : `남은 하트 ${stats.hearts}개`}>{'♥'.repeat(stats.hearts)}{'♡'.repeat(3 - stats.hearts)}</span></div>
-        <div className="relative overflow-hidden rounded-2xl"><canvas ref={gameCanvasRef} className="block w-full" style={{ aspectRatio: '800 / 480' }} aria-label={en ? 'Avoid traffic and collect stars' : '교통 차량을 피하며 달리는 레이싱 게임'} />{countdown !== null && <div className="pointer-events-none absolute inset-0 grid place-items-center bg-[#17213e]/45 text-center text-white"><div><div className="text-7xl font-black drop-shadow-lg">{countdown}</div><p className="text-lg font-black">{en ? 'Get ready!' : '출발 준비!'}</p></div></div>}<div className="pointer-events-none absolute bottom-2 left-2 rounded-lg bg-[#17213e]/70 px-2 py-1 text-xs font-bold text-white sm:bottom-4 sm:left-4 sm:text-sm">{stats.distance} / {stats.finish} m</div></div>
-        <div className="grid grid-cols-4 gap-2 p-3 text-center text-white"><Metric label={en ? 'Score' : '점수'} value={stats.score.toLocaleString()} /><Metric label={en ? 'Speed' : '속도'} value={`${stats.speed} km/h`} /><Metric label={en ? 'Lane' : '차선'} value={`${stats.lane} / 3`} /><Metric label={en ? 'Stars' : '별'} value={en ? String(stats.coins) : `${stats.coins}개`} /></div>
-        <div className="h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-[#56e3c5] transition-[width] duration-150" style={{ width: `${Math.min(100, stats.distance / stats.finish * 100)}%` }} /></div>
-        <p role="status" className="mt-3 rounded-xl bg-white/10 px-4 py-3 text-sm font-bold text-white">{noticeText[notice][language]}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {stats.phase === 'paused' && pauseReasonRef.current === 'manual' && <button className={secondary} onClick={resumeRace} disabled={runModeRef.current === 'pose' && !poseReady}>{en ? 'Resume' : '계속하기'}</button>}
-          {stats.phase === 'running' && <button className={secondary} onClick={() => { gameRef.current?.pause(); pauseReasonRef.current = 'manual'; setStats(gameRef.current?.stats ?? INITIAL_STATS); setNotice('paused'); }}>{en ? 'Pause' : '일시정지'}</button>}
-          {(stats.phase === 'won' || stats.phase === 'lost') && <button className={primary} onClick={() => { runModeRef.current = 'none'; gameRef.current?.reset(); setStats(gameRef.current?.stats ?? INITIAL_STATS); setNotice('ready'); }}>{en ? 'Race again' : '다시 달리기'}</button>}
-          <button className={secondary} onClick={startPractice}>{en ? 'Keyboard practice' : '키보드 연습'}</button>
+  useEffect(() => {
+    if (stats.phase === 'running') gameCanvasRef.current?.closest('main')?.scrollTo(0, 0);
+  }, [stats.phase]);
+
+  const ended = stats.phase === 'won' || stats.phase === 'lost';
+  const driving = runModeRef.current === 'practice' && stats.phase === 'running';
+  return <AdventureFrame title={en ? "Ddori's Driving Challenge" : '또리의 드라이브 챌린지'}
+    subtitle={en ? 'Steer the blue car past traffic and collect the stars.' : '파란 차를 움직여 다른 차를 피하고 별을 모아요.'}>
+    <div className="arcade-layout">
+      <section className="arcade-console" aria-label={en ? 'Racing game' : '레이싱 게임'}>
+        <RunHud stats={stats}>
+          <span className="race-speed">{stats.speed} km/h</span>
+          {stats.phase === 'running' && <button className="arcade-small" onClick={() => {
+            gameRef.current?.pause();
+            pauseReasonRef.current = 'manual';
+            setStats(gameRef.current?.stats ?? INITIAL_STATS);
+            setNotice('paused');
+          }}>{en ? 'Pause' : '잠깐 쉬기'}</button>}
+        </RunHud>
+        <div className="arcade-screen">
+          <canvas ref={gameCanvasRef} aria-label={en ? 'Avoid traffic and collect stars' : '교통 차량을 피하며 달리는 레이싱 게임'} />
+          <RunOverlay countdown={countdown} phase={stats.phase} />
+        </div>
+        <RunProgress stats={stats} best={bestScore} />
+        {driving && <PlayKeys actions={[
+          { label: en ? '← Left' : '← 왼쪽', run: () => movePracticeLane(-1), disabled: stats.lane === 1 },
+          { label: en ? 'Right →' : '오른쪽 →', run: () => movePracticeLane(1), disabled: stats.lane === 3 },
+        ]} />}
+        <p role="status" className="arcade-notice">{noticeText[notice][language]}</p>
+        <div className="arcade-buttons">
+          {stats.phase === 'paused' && pauseReasonRef.current === 'manual' && <button className="adventure-primary" onClick={resumeRace} disabled={runModeRef.current === 'pose' && !poseReady}>{en ? 'Resume' : '계속하기'}</button>}
+          {ended && <button className="adventure-secondary" onClick={() => {
+            runModeRef.current = 'none'; gameRef.current?.reset();
+            setStats(gameRef.current?.stats ?? INITIAL_STATS); setNotice('ready');
+          }}>{en ? 'Play with camera' : '카메라로 다시 달리기'}</button>}
+          {(stats.phase === 'ready' || ended || pauseReasonRef.current === 'body') &&
+            <button className="adventure-primary" onClick={startPractice}>{ended ? (en ? 'Race again' : '다시 달리기') : (en ? 'Start driving' : '운전 시작')}</button>}
         </div>
       </section>
-      <section className="space-y-3 rounded-[30px] border-[4px] border-[#86dce8] bg-[#2b558f] p-3 text-white shadow-lg" aria-label={en ? 'Camera preview' : '카메라 화면'}>
-        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-800">
-          <video ref={videoRef} autoPlay muted playsInline className="absolute inset-0 h-full w-full object-fill" style={{ transform: 'scaleX(-1)', opacity: preview ? 1 : 0 }} />
-          {skeleton && <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label={en ? 'Body landmarks' : '몸 관절 위치'}>
-            {BONES.map(([a, b]) => points[a]?.visibility > 0.45 && points[b]?.visibility > 0.45 && <line key={`${a}-${b}`} x1={points[a].x * 100} y1={points[a].y * 100} x2={points[b].x * 100} y2={points[b].y * 100} stroke="#5ff4d0" strokeWidth="0.6" />)}
-            {points.map((point, index) => point.visibility > 0.45 && <circle key={index} cx={point.x * 100} cy={point.y * 100} r="1.1" fill="#fff7a1" />)}
-          </svg>}
-          {zoomed && <div className="pointer-events-none absolute left-2 top-2 rounded-lg bg-slate-900/75 px-2 py-1 text-xs font-bold text-teal-200">{en ? 'Small body detection' : '작은 체구 확대 인식'}</div>}
-          {cameraStatus === 'idle' && <div className="absolute inset-0 grid place-items-center text-center text-sm text-slate-300">{en ? 'Start the camera' : '카메라를 시작해 주세요'}</div>}
-        </div>
-        <p className="min-h-10 text-sm text-amber-200" role="status">{cameraStatus === 'loading' ? (en ? 'Preparing the camera and pose model…' : '카메라와 Pose 모델을 준비하고 있어요…') : guidance}</p>
-        {pose.state === 'CALIBRATING' && <div className="h-2 overflow-hidden rounded-full bg-slate-700"><div className="h-full bg-teal-300" style={{ width: `${pose.calibrationProgress * 100}%` }} /></div>}
-        <div className="flex flex-wrap gap-2"><button className={primary} onClick={startCamera} disabled={cameraStatus === 'loading' || cameraStatus === 'running'}>{en ? 'Start camera' : '카메라 시작'}</button><button className={secondary} onClick={stopCamera} disabled={cameraStatus === 'idle'}>{en ? 'Stop' : '중지'}</button><button className={secondary} onClick={recalibrate} disabled={cameraStatus !== 'running'}>{en ? 'Recalibrate' : '다시 보정'}</button></div>
-        <div className="flex flex-wrap gap-2"><Toggle label={en ? 'Preview' : '미리보기'} checked={preview} onClick={() => setPreview(value => !value)} /><Toggle label={en ? 'Skeleton' : '관절선'} checked={skeleton} onClick={() => setSkeleton(value => !value)} /><Toggle label={en ? 'Debug' : '측정값'} checked={debug} onClick={() => setDebug(value => !value)} /></div>
-        <p className="text-xs text-white/65">{en ? 'Keep the camera fixed. Stand where your full body fits in the frame; small bodies are detected with a closer crop.' : '카메라를 고정하고 전신이 화면에 들어오도록 서 주세요. 작게 보이는 몸은 중앙을 확대해 인식합니다.'}</p>
-      </section>
+      <aside className="arcade-side">
+        <ArcadeTips steps={[
+          ['speedy', en ? 'Drive the blue car.' : '파란 차가 내 차예요.'],
+          ['cherry', en ? 'Switch lanes to dodge cars.' : '옆으로 움직여 차를 피해요.'],
+          ['sunstar', en ? 'Collect stars on the road!' : '길 위의 별을 모아요!'],
+        ]} />
+        <section className="arcade-camera" aria-label={en ? 'Camera preview' : '카메라 화면'}>
+          <h2>{en ? 'Play with your body' : '몸으로 조작'}</h2>
+          <p>{en ? 'Stand in full view of the camera. Step sideways to change lanes.' : '온몸이 보이게 서서 옆으로 한 걸음씩 움직여요.'}</p>
+          {cameraStatus === 'error' && error && <p role="alert">{error}</p>}
+          <div hidden={cameraStatus === 'idle' || cameraStatus === 'error'} className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-800">
+            <video ref={videoRef} autoPlay muted playsInline className="absolute inset-0 h-full w-full object-fill" style={{ transform: 'scaleX(-1)', opacity: preview ? 1 : 0 }} />
+            {skeleton && <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label={en ? 'Body landmarks' : '몸 관절 위치'}>
+              {BONES.map(([a, b]) => points[a]?.visibility > 0.45 && points[b]?.visibility > 0.45 && <line key={`${a}-${b}`} x1={points[a].x * 100} y1={points[a].y * 100} x2={points[b].x * 100} y2={points[b].y * 100} stroke="#5ff4d0" strokeWidth="0.6" />)}
+              {points.map((point, index) => point.visibility > 0.45 && <circle key={index} cx={point.x * 100} cy={point.y * 100} r="1.1" fill="#fff7a1" />)}
+            </svg>}
+            {zoomed && <div className="pointer-events-none absolute left-2 top-2 rounded-lg bg-slate-900/75 px-2 py-1 text-xs font-bold text-teal-200">{en ? 'Small body detection' : '작은 체구 확대 인식'}</div>}
+          </div>
+          {cameraStatus !== 'idle' && cameraStatus !== 'error' && <p role="status">{cameraStatus === 'loading' ? (en ? 'Preparing the camera…' : '카메라를 준비하고 있어요…') : guidance}</p>}
+          {pose.state === 'CALIBRATING' && <div className="h-2 overflow-hidden rounded-full bg-slate-700"><div className="h-full bg-teal-300" style={{ width: `${pose.calibrationProgress * 100}%` }} /></div>}
+          <div className="arcade-buttons">
+            {cameraStatus === 'running' || cameraStatus === 'loading'
+              ? <button className="adventure-secondary" onClick={stopCamera}>{en ? 'Stop' : '끄기'}</button>
+              : <button className="adventure-secondary" onClick={startCamera} disabled={driving}>{en ? 'Start camera' : '카메라 시작'}</button>}
+            {cameraStatus === 'running' && <button className="adventure-secondary" onClick={recalibrate}>{en ? 'Recalibrate' : '다시 보정'}</button>}
+          </div>
+          <details><summary>{en ? 'Camera settings' : '카메라 설정'}</summary>
+            <div className="flex flex-wrap gap-2 mt-2">
+              <Toggle label={en ? 'Preview' : '미리보기'} checked={preview} onClick={() => setPreview(value => !value)} />
+              <Toggle label={en ? 'Skeleton' : '관절선'} checked={skeleton} onClick={() => setSkeleton(value => !value)} />
+              <Toggle label={en ? 'Debug' : '측정값'} checked={debug} onClick={() => setDebug(value => !value)} />
+            </div>
+          </details>
+        </section>
+      </aside>
     </div>
-    {error && <p role="alert" className="rounded-xl bg-rose-100 p-3 text-sm font-bold text-rose-800">{error}</p>}
     {debug && <section className="rounded-3xl border border-slate-200 bg-white p-4" aria-label={en ? 'Live measurements' : '실시간 측정값'}>
       <h2 className="font-black">{en ? 'Live measurements' : '실시간 측정'}</h2>
       <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
@@ -477,13 +515,8 @@ export default function TiltRacePage() {
       </div>
       <p className="mt-3 text-xs text-slate-500">{en ? 'Capture-to-render is a browser-side estimate. It excludes camera exposure and TV mirroring delay.' : '캡처→렌더는 브라우저 내부 근사값이며 카메라 노출·TV 미러링 지연은 포함하지 않습니다.'}</p>
     </section>}
-    <div className="grid grid-cols-2 gap-3 sm:hidden"><button className="min-h-16 rounded-2xl bg-[#172b4d] text-2xl font-black text-white touch-none" onPointerDown={() => movePracticeLane(-1)}>← {en ? 'Left' : '왼쪽'}</button><button className="min-h-16 rounded-2xl bg-[#172b4d] text-2xl font-black text-white touch-none" onPointerDown={() => movePracticeLane(1)}>{en ? 'Right' : '오른쪽'} →</button></div>
     <RewardCelebration type="game_complete" stars={stats.hearts} newStickers={earned} open={showReward} onDismiss={() => setShowReward(false)} message={en ? 'You made it to the finish line!' : '결승선까지 멋지게 달렸어요!'} />
-  </div>;
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-xl bg-white/10 px-2 py-2"><p className="text-[11px] text-white/60">{label}</p><p className="font-black tabular-nums text-white">{value}</p></div>;
+  </AdventureFrame>;
 }
 
 function DebugMetric({ label, value }: { label: string; value: string | number }) {
@@ -491,5 +524,5 @@ function DebugMetric({ label, value }: { label: string; value: string | number }
 }
 
 function Toggle({ label, checked, onClick }: { label: string; checked: boolean; onClick: () => void }) {
-  return <button className="min-h-10 rounded-xl border border-white/25 px-3 py-2 text-xs font-bold text-white" aria-pressed={checked} onClick={onClick}>{label} {checked ? 'ON' : 'OFF'}</button>;
+  return <button className="arcade-small" aria-pressed={checked} onClick={onClick}>{label} {checked ? 'ON' : 'OFF'}</button>;
 }

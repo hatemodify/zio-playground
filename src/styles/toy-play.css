@@ -195,13 +195,6 @@ main[data-game] .bp-block:not(.bp-line-preview) {
   background: linear-gradient(150deg,#ffffff57,transparent 51%,#5434500d),var(--tile);
   box-shadow: inset 0 -5px #63376325, inset 0 3px #fff6, inset 3px 0 #fff2;
 }
-main[data-game] .pop-meadow { background: linear-gradient(#c6e687,#87cd88); border-color: #fff; box-shadow: 0 7px #62a771; }
-main[data-game] .pop-meadow button:not([data-feedback]) {
-  background: linear-gradient(#fef5cf,#ffde9c);
-  border: none;
-  box-shadow: 0 4px #ba8055,inset 0 2px 2px white;
-}
-main[data-game] .pop-meadow button > span:first-child { background: #975d40; box-shadow: inset 0 5px #69483f,0 3px #fff4c6; }
 @media (max-width: 639px) {
   main[data-game] .adventure-heading { gap: 8px; padding: 1px 0; }
   main[data-game] .adventure-eyebrow { display: none; }
@@ -222,14 +215,6 @@ main[data-game] .pop-meadow button > span:first-child { background: #975d40; box
   main[data-game] .bp-title::before, main[data-game] .adventure-page .adventure-heading::before { display: none; }
 }
 
-.rocket-field {
-  background: linear-gradient(#110f4b26, #2715535c), url('/assets/toys/backgrounds/space.webp') center top / cover no-repeat, #20144f;
-  box-shadow: var(--toy-shadow);
-  border: 3px solid white;
-}
-@media (max-width: 680px) {
-  .rocket-field { background-image: linear-gradient(#110f4b26, #2715535c), url('/assets/toys/backgrounds/orbit.webp'); }
-}
 main[data-game] .bonds-scene {
   background: url('/assets/toys/items/tree.webp') left 2% top 33% / 14% auto no-repeat,
     url('/assets/toys/items/spruce.webp') right 2% top 33% / 14% auto no-repeat,

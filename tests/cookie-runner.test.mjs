@@ -48,3 +48,16 @@ test('1,200m 결승선을 통과하면 완주 이벤트가 한 번만 발생한�
   assert.equal(events.filter(event => event === 'won').length, 1);
   assert.equal(runner.stats.stage, 3);
 });
+
+test('첫 구간에서 점프와 숙이기를 모두 연습하고 공기계 모드에서는 점프만 사용한다', () => {
+  for (const jumpOnly of [true, false]) {
+    const runner = new CookieRunner(canvas);
+    runner.setJumpOnly(jumpOnly);
+    runner.start();
+    for (let i = 0; i < 4; i++) runner.spawn(1);
+    const kinds = runner.obstacles.map(item => item.kind);
+    assert.equal(kinds.includes('branch'), !jumpOnly);
+    assert.ok(kinds.includes('stump'));
+    assert.equal(runner.treatsOnRoad.length, 12);
+  }
+});

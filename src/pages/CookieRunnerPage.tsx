@@ -1,3 +1,5 @@
+import { ArcadeTips, PlayKeys, RunHud, RunOverlay, RunProgress } from '@/components/games/Arcade';
+import { AdventureFrame } from '@/components/games/AdventureFrame';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import RewardCelebration from '@/components/features/RewardCelebration';
@@ -17,11 +19,11 @@ const EMPTY_POSE: PoseSnapshot = { state: 'NO_BODY', action: 'NONE', bodyDetecte
 const INITIAL_STATS: CookieRunnerStats = { phase: 'ready', distance: 0, finish: 1200, score: 0, hearts: 3, treats: 0, stage: 1, fps: 0 };
 const BONES = [[0, 1], [0, 2], [1, 3], [2, 3], [4, 6], [5, 7], [2, 4], [3, 5]] as const;
 const NOTICES: Record<Notice, { ko: string; en: string }> = {
-  ready: { ko: '카메라 앞에 서면 보정 후 자동으로 출발해요. 키보드로도 놀 수 있어요.', en: 'Stand in front of the camera to start automatically, or use the keyboard.' },
+  ready: { ko: '화면 버튼이나 키보드 방향키로 달려요.', en: 'Play with the buttons or arrow keys.' },
   looking: { ko: '전신이 보이도록 화면 중앙에 서 주세요.', en: 'Stand in the center with your full body in view.' },
   calibrating: { ko: '잠깐 가만히 서서 몸을 보정하고 있어요.', en: 'Stand still while the camera calibrates your pose.' },
   countdown: { ko: '준비됐어요! 곧 자동 출발해요.', en: 'Ready! The run starts automatically.' },
-  running: { ko: '점프해서 통나무를 넘고, 앉아서 낮은 가지를 피하세요!', en: 'Jump over logs and crouch under candy branches!' },
+  running: { ko: '점프해서 통나무를 넘고, 앉아서 사탕을 피해요!', en: 'Jump over logs and crouch under candy branches!' },
   bodyLost: { ko: '몸이 보이지 않아 잠깐 멈췄어요. 다시 중앙에 서면 자동으로 이어 달려요.', en: 'Paused while your body is out of view. Return to the center to resume.' },
   paused: { ko: '잠깐 쉬는 중이에요.', en: 'Taking a short break.' },
   won: { ko: '달콤한 숲 완주! 별을 받았어요.', en: 'You finished the sweet forest course!' },
@@ -30,9 +32,6 @@ const NOTICES: Record<Notice, { ko: string; en: string }> = {
   remoteWaiting: { ko: '공기계 센서 보정이 끝나면 자동으로 달리기 시작해요.', en: 'The run begins automatically when the phone sensor is calibrated.' },
   remoteLost: { ko: '공기계 연결이 끊겨 잠깐 멈췄어요. 다시 연결해 주세요.', en: 'The phone controller disconnected. Reconnect to continue.' },
 };
-const primary = 'min-h-12 rounded-2xl bg-[#ffca68] px-5 py-3 font-black text-[#533653] shadow-[0_5px_0_#cf8c51] transition active:translate-y-1 active:shadow-none disabled:opacity-45';
-const secondary = 'min-h-12 rounded-2xl border border-white/35 bg-white/15 px-5 py-3 font-black text-white transition hover:bg-white/25 disabled:opacity-45';
-
 export default function CookieRunnerPage() {
   const language = useSettingsStore(state => state.language);
   const en = language === 'en';
@@ -166,7 +165,7 @@ export default function CookieRunnerPage() {
     stopRemoteRef.current();
     if (cameraRunningRef.current) stopCameraRef.current();
     gameRef.current?.reset(); modeRef.current = null; setInputMode(null); setStats(gameRef.current?.stats ?? INITIAL_STATS);
-    setError(''); setNotice('remoteWaiting');
+    setError(''); setCameraStatus('idle'); setNotice('remoteWaiting');
     try {
       const peer = createPeer(); peerRef.current = peer;
       peer.onconnectionstatechange = () => {
@@ -241,12 +240,23 @@ export default function CookieRunnerPage() {
       if (event.code === 'ArrowDown') { event.preventDefault(); game.slide(performance.now()); }
     };
     window.addEventListener('keydown', keydown);
-    const onVisibility = () => { if (document.hidden && cameraRunningRef.current) stopCameraRef.current(); };
+    const onVisibility = () => {
+      if (!document.hidden) return;
+      if (cameraRunningRef.current) stopCameraRef.current();
+      if (gameRef.current?.stats.phase === 'running') {
+        gameRef.current.pause();
+        pauseReasonRef.current = 'manual';
+        setStats(gameRef.current.stats);
+        setNotice('paused');
+      }
+    };
     document.addEventListener('visibilitychange', onVisibility);
     return () => { window.removeEventListener('keydown', keydown); document.removeEventListener('visibilitychange', onVisibility); cancelAnimationFrame(frameRef.current); stopCameraRef.current(); gameRef.current = null; };
   }, []);
 
   function startKeyboard() {
+    setError('');
+    if (cameraRunningRef.current || cameraStartingRef.current) stopCamera();
     if (peerRef.current) stopRemoteRef.current();
     readyRef.current.reset(); setCountdown(null);
     modeRef.current = 'keyboard'; setInputMode('keyboard'); pauseReasonRef.current = null;
@@ -283,6 +293,15 @@ export default function CookieRunnerPage() {
     setNotice('calibrating');
   }
 
+  function cameraFailed(cause: unknown) {
+    stopCameraRef.current();
+    setCameraStatus('error');
+    if (gameRef.current?.stats.phase === 'ready') setNotice('ready');
+    setError(cause instanceof DOMException && cause.name === 'NotAllowedError'
+      ? (en ? 'Allow camera access or play using the buttons.' : '카메라를 허용하거나 화면 버튼으로 놀 수 있어요.')
+      : (en ? 'Motion controls are unavailable. Try the buttons or arrow keys.' : '몸을 인식할 수 없어요. 화면 버튼이나 방향키로 놀아 봐요.'));
+  }
+
   async function startCamera() {
     if (cameraStartingRef.current || cameraRunningRef.current || !videoRef.current) return;
     if (peerRef.current) { stopRemoteRef.current(); gameRef.current?.reset(); modeRef.current = null; setInputMode(null); setStats(gameRef.current?.stats ?? INITIAL_STATS); }
@@ -290,7 +309,8 @@ export default function CookieRunnerPage() {
     const runId = ++cameraRunRef.current;
     setError(''); setCameraStatus('loading');
     if (!navigator.mediaDevices?.getUserMedia || !window.Worker || !window.createImageBitmap) {
-      cameraStartingRef.current = false; setCameraStatus('error'); setError(en ? 'Camera processing needs HTTPS or localhost in a current browser.' : '카메라 처리는 최신 브라우저의 HTTPS 또는 localhost에서 사용할 수 있어요.'); return;
+      cameraFailed(null);
+      return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } }, audio: false });
@@ -310,7 +330,7 @@ export default function CookieRunnerPage() {
       worker.onmessage = (event: MessageEvent<WorkerMessage>) => {
         if (!cameraRunningRef.current || cameraRunRef.current !== runId) return;
         const data = event.data;
-        if (data.type === 'error') { stopCameraRef.current(); setCameraStatus('error'); setError(data.message); return; }
+        if (data.type === 'error') { cameraFailed(data.message); return; }
         if (data.type === 'ready') { workerReadyRef.current = true; setCameraStatus('running'); if (modeRef.current !== 'keyboard') setNotice('looking'); return; }
         inFlightRef.current = false;
         const now = performance.now(); lastPoseRef.current = now; poseCountRef.current++;
@@ -340,7 +360,9 @@ export default function CookieRunnerPage() {
           }
         } else if (now - lastValidRef.current > 350) { readyRef.current.reset(); setCountdown(null); if (next.state === 'CALIBRATING' && modeRef.current !== 'keyboard') setNotice('calibrating'); }
       };
-      worker.onerror = event => { stopCameraRef.current(); setCameraStatus('error'); setError(event.message); };
+      worker.onerror = event => {
+        if (cameraRunRef.current === runId) cameraFailed(event.message);
+      };
       worker.postMessage({ type: 'init', baseUrl: new URL(import.meta.env.BASE_URL, location.href).href, childMode: true });
       const loop = (now: number) => {
         if (!cameraRunningRef.current || cameraRunRef.current !== runId) return;
@@ -360,7 +382,9 @@ export default function CookieRunnerPage() {
             bitmapPromise.then(bitmap => {
               if (!cameraRunningRef.current || cameraRunRef.current !== runId || !workerRef.current) { bitmap.close(); return; }
               workerRef.current.postMessage({ type: 'frame', bitmap, capturedAt, crop }, [bitmap]);
-            }).catch(cause => { if (cameraRunRef.current === runId) { stopCameraRef.current(); setCameraStatus('error'); setError(String(cause)); } });
+            }).catch(cause => {
+              if (cameraRunRef.current === runId) cameraFailed(cause);
+            });
           }
         }
         if (workerReadyRef.current && now - lastPoseRef.current > 600) {
@@ -375,50 +399,65 @@ export default function CookieRunnerPage() {
       };
       cameraFrameRef.current = requestAnimationFrame(loop);
     } catch (cause) {
-      if (cameraRunRef.current !== runId) return;
-      stopCameraRef.current(); setCameraStatus('error');
-      setError(cause instanceof DOMException && cause.name === 'NotAllowedError' ? (en ? 'Allow camera access to play with your body.' : '몸으로 놀려면 카메라 권한을 허용해 주세요.') : cause instanceof Error ? cause.message : String(cause));
+      if (cameraRunRef.current === runId) cameraFailed(cause);
     }
   }
 
   const cameraReady = cameraStatus === 'running' && pose.bodyDetected && pose.calibrationProgress === 1;
-  return <div className="mx-auto w-full max-w-7xl space-y-5 px-4 pb-10 pt-4 sm:px-6">
-    <header className="flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="toy-title mt-1 font-display text-3xl font-black text-[#4b315e] sm:text-4xl">{en ? 'Sweet Forest Dash' : '달콤한 숲 달리기'}</h1><p className="mt-2 text-sm font-semibold text-[#795f83]">{en ? 'Run with a cookie friend through a colorful candy forest.' : '쿠키 친구와 함께 달콤한 숲을 달려요.'}</p></div>
-      <Link to="/games" className="rounded-full border border-[#d9b6d4] bg-white/80 px-4 py-2 text-sm font-bold text-[#775778]">← {en ? 'All games' : '게임 목록'}</Link>
-    </header>
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
-      <section ref={gameSectionRef} className={`${theater ? 'fixed inset-0 z-[100] flex flex-col justify-center overflow-y-auto rounded-none border-0 p-3' : 'overflow-hidden rounded-[30px] border-[6px] border-[#f6a7c7] p-2 sm:p-3'} bg-[#69448f] shadow-[0_24px_60px_rgba(81,48,111,.24)]`} aria-label={en ? 'Sweet Forest Dash game' : '달콤한 숲 달리기 게임'}>
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-white"><div><span className="text-xs font-black tracking-[.15em] text-[#ffe49f]">SWEET FOREST</span><span className="ml-3 text-xs font-bold text-white/70">STAGE {stats.stage} / 3</span></div><div className="flex items-center gap-3 text-sm font-black"><span>✦ {stats.score.toLocaleString()}</span><span aria-label={en ? `${stats.hearts} hearts left` : `남은 하트 ${stats.hearts}개`} className="text-[#ff9caa]">{'♥'.repeat(stats.hearts)}{'♡'.repeat(3 - stats.hearts)}</span>{theater && (stats.phase === 'ready' || stats.phase === 'won' || stats.phase === 'lost') && <button className="rounded-lg border border-white/30 px-2 py-1 text-xs font-bold text-white" onClick={remoteConnected ? replayRemote : startKeyboard}>{remoteConnected ? (en ? 'Run again' : '다시 달리기') : (en ? 'Play' : '시작')}</button>}{theater && stats.phase === 'running' && <button className="rounded-lg border border-white/30 px-2 py-1 text-xs font-bold text-white" onClick={togglePause}>{en ? 'Pause' : '일시정지'}</button>}{theater && stats.phase === 'paused' && pauseReasonRef.current === 'manual' && <button className="rounded-lg border border-white/30 px-2 py-1 text-xs font-bold text-white" onClick={togglePause}>{en ? 'Resume' : '계속하기'}</button>}<button className="rounded-lg border border-white/30 px-2 py-1 text-xs font-bold text-white" onClick={toggleTheater}>{theater ? (en ? 'Exit full screen' : '전체 화면 닫기') : (en ? 'Full screen' : '전체 화면')}</button></div></div>
-        <div className="relative mx-auto overflow-hidden rounded-[22px] border-[3px] border-[#fff0b1] bg-[#a5e3ef]" style={{ width: theater ? 'min(100%, calc((100dvh - 64px) * 1.77778))' : undefined }}><canvas ref={canvasRef} className="block w-full" style={{ aspectRatio: '960 / 540' }} aria-label={en ? 'Cookie runner play field' : '쿠키 러너 플레이 화면'} />
-          {(countdown !== null || stats.phase === 'won' || stats.phase === 'lost' || stats.phase === 'paused') && <div className="pointer-events-none absolute inset-0 grid place-items-center text-center text-white"><div className="rounded-3xl border border-white/40 bg-[#4b346c]/85 px-6 py-4 shadow-xl backdrop-blur-sm"><p className="text-xs font-black tracking-[.2em] text-[#ffe39a]">SWEET FOREST</p><p className="mt-1 text-4xl font-black sm:text-6xl">{countdown ?? (stats.phase === 'won' ? (en ? 'FINISH!' : '완주!') : stats.phase === 'lost' ? (en ? 'TRY AGAIN' : '다시 도전!') : (en ? 'PAUSED' : '잠깐 멈춤'))}</p></div></div>}
+  useEffect(() => {
+    if (stats.phase === 'running') canvasRef.current?.closest('main')?.scrollTo(0, 0);
+  }, [stats.phase]);
+
+  const ended = stats.phase === 'won' || stats.phase === 'lost';
+  const playing = inputMode === 'keyboard' && stats.phase === 'running';
+  return <AdventureFrame title={en ? 'Sweet Forest Dash' : '달콤한 숲 달리기'}
+    subtitle={en ? 'Jump and duck to run through the candy forest.' : '쿠키 친구와 뛰고 숙이며 사탕 숲을 달려요.'}>
+    <div className="arcade-layout">
+      <section ref={gameSectionRef} className={theater ? 'arcade-console arcade-theater' : 'arcade-console'} aria-label={en ? 'Sweet Forest Dash game' : '달콤한 숲 달리기 게임'}>
+        <RunHud stats={stats}>
+          {stats.phase === 'running' && <button className="arcade-small" onClick={togglePause}>{en ? 'Pause' : '잠깐 쉬기'}</button>}
+          <button className="arcade-small" onClick={toggleTheater}>{theater ? (en ? 'Exit' : '닫기') : (en ? 'Full screen' : '전체 화면')}</button>
+        </RunHud>
+        <div className="arcade-screen">
+          <canvas ref={canvasRef} aria-label={en ? 'Cookie runner play field' : '쿠키 러너 플레이 화면'} />
+          <RunOverlay countdown={countdown} phase={stats.phase} />
         </div>
-        <div className={`${theater ? 'hidden' : ''} px-2 pb-1 pt-3 text-white`}><div className="flex items-center justify-between text-xs font-black"><span>{stats.distance} / {stats.finish}m</span><span>{en ? 'BEST' : '최고 기록'} {bestScore.toLocaleString()}</span></div><div className="mt-2 h-3 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-gradient-to-r from-[#ffcf72] to-[#fd8dad] transition-[width] duration-150" style={{ width: `${stats.distance / stats.finish * 100}%` }} /></div></div>
-        <p role="status" className={`${theater ? 'sr-only' : ''} mx-2 my-3 rounded-2xl bg-white/12 px-4 py-3 text-sm font-bold text-white`}>{notice === 'running' && inputMode === 'remote' ? (en ? 'Jump over logs and collect stars with your spare phone!' : '공기계로 점프해 통나무를 넘고 별을 모아요!') : NOTICES[notice][language]}</p>
-        <div className={`${theater ? 'hidden' : ''} flex flex-wrap gap-2 px-2 pb-2`}>
-          {(stats.phase === 'ready' || stats.phase === 'won' || stats.phase === 'lost') && <button className={primary} onClick={startKeyboard}>{en ? 'Play with keys' : '키보드로 시작'}</button>}
-          {remoteConnected && (stats.phase === 'won' || stats.phase === 'lost') && <button className={primary} onClick={replayRemote}>{en ? 'Run again with phone' : '공기계로 다시 달리기'}</button>}
-          {(stats.phase === 'won' || stats.phase === 'lost') && <button className={secondary} onClick={restart}>{en ? 'Play with camera' : '카메라로 다시 달리기'}</button>}
-          {(stats.phase === 'running' || stats.phase === 'paused' && pauseReasonRef.current === 'manual') && <button className={secondary} onClick={togglePause}>{stats.phase === 'running' ? (en ? 'Pause' : '일시정지') : (en ? 'Resume' : '계속하기')}</button>}
+        {!theater && <RunProgress stats={stats} best={bestScore} />}
+        {playing && <PlayKeys actions={[
+          { label: en ? '↑ Jump' : '↑ 점프', run: () => gameRef.current?.jump() },
+          { label: en ? '↓ Slide' : '↓ 슬라이드', run: () => gameRef.current?.slide(performance.now()) },
+        ]} />}
+        <p role="status" className={theater ? 'sr-only' : 'arcade-notice'}>{notice === 'running' && inputMode === 'remote' ? (en ? 'Jump over logs and collect stars with your spare phone!' : '공기계로 점프해 통나무를 넘고 별을 모아요!') : NOTICES[notice][language]}</p>
+        <div className="arcade-buttons">
+          {(stats.phase === 'ready' || ended || pauseReasonRef.current === 'body') && <button className="adventure-primary" onClick={startKeyboard}>{ended ? (en ? 'Run again' : '다시 달리기') : (en ? 'Start running' : '달리기 시작')}</button>}
+          {remoteConnected && ended && <button className="adventure-primary" onClick={replayRemote}>{en ? 'Run again with phone' : '공기계로 다시 달리기'}</button>}
+          {ended && <button className="adventure-secondary" onClick={restart}>{en ? 'Play with camera' : '카메라로 다시 달리기'}</button>}
+          {stats.phase === 'paused' && pauseReasonRef.current === 'manual' && <button className="adventure-primary" onClick={togglePause}>{en ? 'Resume' : '계속하기'}</button>}
         </div>
-        {inputMode === 'keyboard' && stats.phase === 'running' && !theater && <div className="grid grid-cols-2 gap-2 px-2 pb-2"><button className="min-h-16 rounded-2xl bg-[#ffe6ad] text-lg font-black text-[#55365c] touch-none" onPointerDown={() => gameRef.current?.jump()}>↑ {en ? 'JUMP' : '점프'}</button><button className="min-h-16 rounded-2xl bg-[#f7a6c3] text-lg font-black text-[#55365c] touch-none" onPointerDown={() => gameRef.current?.slide(performance.now())}>↓ {en ? 'SLIDE' : '슬라이드'}</button></div>}
-        {inputMode === 'keyboard' && stats.phase === 'running' && theater && <div className="pointer-events-none fixed bottom-3 left-3 right-3 z-[101] flex justify-between"><button className="pointer-events-auto min-h-14 rounded-2xl bg-[#ffe6ad]/90 px-5 font-black text-[#55365c] shadow-lg touch-none" onPointerDown={() => gameRef.current?.jump()}>↑ {en ? 'JUMP' : '점프'}</button><button className="pointer-events-auto min-h-14 rounded-2xl bg-[#f7a6c3]/90 px-5 font-black text-[#55365c] shadow-lg touch-none" onPointerDown={() => gameRef.current?.slide(performance.now())}>↓ {en ? 'SLIDE' : '슬라이드'}</button></div>}
       </section>
-      <aside className="space-y-4">
-        <section className="rounded-[28px] bg-white p-4 shadow-[0_10px_40px_rgba(92,63,109,.12)]" aria-label={en ? 'Camera controller' : '카메라 조작'}>
+      <aside className="arcade-side">
+        <ArcadeTips steps={[
+          ['log', en ? 'Jump over the log.' : '통나무가 오면 점프해요.'],
+          ['candy', en ? 'Slide under the candy.' : '사탕은 숙여서 피해요.'],
+          ['sunstar', en ? 'Follow the stars!' : '반짝이는 별을 따라가요!'],
+        ]} />
+        <section className="arcade-camera" aria-label={en ? 'Camera controller' : '카메라 조작'}>
           <div className="flex items-center justify-between"><h2 className="font-display text-lg font-black text-[#60446f]">{en ? 'Body controller' : '몸으로 조작'}</h2><span className={`h-3 w-3 rounded-full ${cameraReady ? 'bg-[#67c8a3]' : 'bg-[#d9bbc9]'}`} /></div>
           <p className="mt-1 text-xs leading-relaxed text-[#8a708c]">{en ? 'Keep the device fixed. Your full body should fit in the frame.' : '기기를 고정하고 전신이 보이도록 서 주세요.'}</p>
-          <div className="relative mt-3 aspect-[4/3] overflow-hidden rounded-2xl bg-[#322c4d]"><video ref={videoRef} autoPlay muted playsInline className="absolute inset-0 h-full w-full object-fill" style={{ transform: 'scaleX(-1)' }} />
+          {cameraStatus === 'error' && error && <p role="alert">{error}</p>}
+          <div hidden={cameraStatus === 'idle' || cameraStatus === 'error'} className="relative mt-3 aspect-[4/3] overflow-hidden rounded-2xl bg-[#322c4d]"><video ref={videoRef} autoPlay muted playsInline className="absolute inset-0 h-full w-full object-fill" style={{ transform: 'scaleX(-1)' }} />
             <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label={en ? 'Body landmarks' : '몸 관절 위치'}>{BONES.map(([a, b]) => points[a]?.visibility > .45 && points[b]?.visibility > .45 && <line key={`${a}-${b}`} x1={points[a].x * 100} y1={points[a].y * 100} x2={points[b].x * 100} y2={points[b].y * 100} stroke="#ffe9a9" strokeWidth=".7" />)}{points.map((point, index) => point.visibility > .45 && <circle key={index} cx={point.x * 100} cy={point.y * 100} r="1.1" fill="#84f0ca" />)}</svg>
-            {cameraStatus === 'idle' && <div className="absolute inset-0 grid place-items-center text-center text-sm font-bold text-white/70">{en ? 'Camera preview' : '카메라 미리보기'}</div>}
             {zoomed && <span className="absolute left-2 top-2 rounded-lg bg-[#412c5f]/85 px-2 py-1 text-[11px] font-black text-[#ffedae]">{en ? 'Small body scan' : '작은 체구 확대 인식'}</span>}
           </div>
-          <div className="mt-3 flex gap-2"><button className="min-h-11 flex-1 rounded-xl bg-[#6e4a87] px-3 text-sm font-black text-white disabled:opacity-50" onClick={startCamera} disabled={cameraStatus === 'loading' || cameraStatus === 'running'}>{cameraStatus === 'loading' ? (en ? 'Loading…' : '준비 중…') : (en ? 'Start camera' : '카메라 켜기')}</button><button className="min-h-11 rounded-xl border border-[#ceb7d3] px-3 text-sm font-bold text-[#684d77] disabled:opacity-50" onClick={stopCamera} disabled={cameraStatus === 'idle'}>{en ? 'Stop' : '끄기'}</button></div>
-          {cameraStatus === 'running' && <button className="mt-2 min-h-10 w-full rounded-xl border border-[#ceb7d3] text-xs font-bold text-[#684d77]" onClick={recalibrate}>{en ? 'Recalibrate' : '다시 보정'}</button>}
+          <div className="arcade-buttons">
+            {cameraStatus === 'running' || cameraStatus === 'loading'
+              ? <button className="adventure-secondary" onClick={stopCamera}>{en ? 'Stop' : '끄기'}</button>
+              : <button className="adventure-secondary" onClick={startCamera} disabled={playing}>{en ? 'Start camera' : '카메라 켜기'}</button>}
+            {cameraStatus === 'running' && <button className="adventure-secondary" onClick={recalibrate}>{en ? 'Recalibrate' : '다시 보정'}</button>}
+          </div>
           {pose.state === 'CALIBRATING' && <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#f0e7f2]"><div className="h-full rounded-full bg-[#73d9b1]" style={{ width: `${pose.calibrationProgress * 100}%` }} /></div>}
-          <p className="mt-3 min-h-9 text-xs font-bold text-[#7c6186]" role="status">{cameraStatus === 'loading' ? (en ? 'Preparing the camera…' : '카메라를 준비하고 있어요…') : pose.bodyDetected ? pose.calibrationProgress === 1 ? (en ? 'Body detected · ready to run' : '몸 인식됨 · 출발 준비 완료') : (en ? 'Hold still for calibration' : '가만히 서서 보정해 주세요') : (en ? 'Stand in the center of the frame' : '화면 중앙에 서 주세요')}</p>
+          <p hidden={cameraStatus === 'idle' || cameraStatus === 'error'} role="status">{cameraStatus === 'loading' ? (en ? 'Preparing the camera…' : '카메라를 준비하고 있어요…') : pose.bodyDetected ? pose.calibrationProgress === 1 ? (en ? 'Body detected · ready to run' : '몸 인식됨 · 출발 준비 완료') : (en ? 'Hold still for calibration' : '가만히 서서 보정해 주세요') : (en ? 'Stand in the center of the frame' : '화면 중앙에 서 주세요')}</p>
         </section>
-        <section className="rounded-[28px] border border-[#ecd5db] bg-[#fff7e9] p-4 text-[#60446f]"><h2 className="font-display text-lg font-black">{en ? 'How to play' : '놀이 방법'}</h2><ol className="mt-3 space-y-2 text-sm font-semibold"><li>① {en ? 'Stand in front of the camera to start.' : '카메라 앞에 서면 자동으로 시작해요.'}</li><li>② {en ? 'Jump over logs.' : '점프해서 통나무를 넘어요.'}</li><li>③ {en ? 'Crouch under candy branches.' : '앉아서 사탕 가지를 피해요.'}</li><li>④ {en ? 'Collect stars and reach 1,200m!' : '별을 모아 1,200m를 완주해요!'}</li></ol></section>
         <details className="rounded-[28px] border border-[#d9c4e1] bg-white p-4 text-[#60446f]"><summary className="cursor-pointer font-display text-lg font-black">{en ? 'Play with a spare phone' : '공기계로 점프하기'}</summary>
           <p className="mt-3 text-xs leading-relaxed text-[#856c8b]">{en ? 'Keep this game on the display. On a spare phone using the same Wi-Fi, open the controller link below. A parent exchanges the connection text once.' : '이 화면은 게임 화면으로 두세요. 같은 Wi-Fi의 공기계에서 아래 주소를 열고, 보호자가 연결 정보를 한 번 교환해 주세요.'}</p>
           <Link className="mt-3 block break-all rounded-xl bg-[#f6edf7] p-2 text-xs font-bold text-[#684d77] underline" to="/games/motion-poc/remote?game=cookie-runner" target="_blank" rel="noopener noreferrer">{location.origin}/games/motion-poc/remote?game=cookie-runner</Link>
@@ -429,10 +468,10 @@ export default function CookieRunnerPage() {
         </details>
       </aside>
     </div>
-    {error && <p role="alert" className="rounded-2xl bg-rose-100 p-4 text-sm font-bold text-rose-800">{error}</p>}
+    {error && cameraStatus !== 'error' && <p role="alert" className="rounded-2xl bg-rose-100 p-4 text-sm font-bold text-rose-800">{error}</p>}
     <details className="rounded-2xl border border-[#e8d9e7] bg-white p-4 text-sm text-[#715a7b]"><summary className="cursor-pointer font-black">{en ? 'Detection and performance' : '인식·성능 측정'}</summary><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5"><Metric label={en ? 'Body' : '몸 인식'} value={pose.bodyDetected ? (en ? 'Detected' : '인식됨') : (en ? 'Missing' : '없음')} /><Metric label={en ? 'Action' : '동작'} value={pose.action} /><Metric label={en ? 'Confidence' : '신뢰도'} value={pose.confidence.toFixed(2)} /><Metric label={en ? 'Camera FPS' : '카메라 FPS'} value={cameraFps} /><Metric label="Pose FPS" value={poseFps} /><Metric label={en ? 'Render FPS' : '렌더링 FPS'} value={stats.fps} /><Metric label={en ? 'Inference' : '추론 시간'} value={`${inferenceMs} ms`} /></div><p className="mt-2 text-xs">{en ? 'These are browser measurements; they do not include TV mirroring delay.' : '브라우저 내부 측정값이며 TV 미러링 지연은 포함하지 않습니다.'}</p></details>
     <RewardCelebration type="game_complete" stars={stats.hearts} newStickers={earned} open={showReward} onDismiss={() => setShowReward(false)} message={en ? 'You made it through the sweet forest!' : '달콤한 숲을 끝까지 달렸어요!'} />
-  </div>;
+  </AdventureFrame>;
 }
 
 function Metric({ label, value }: { label: string; value: string | number }) {

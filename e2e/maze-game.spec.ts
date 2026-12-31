@@ -56,7 +56,7 @@ test('the intro explains the game and starting shows a maze with the rabbit at t
   await expect(svg).toBeVisible();
   await expect(svg).toHaveAttribute('data-size', '9');
   await expect(svg).toHaveAttribute('data-path-length', '1');
-  await expect(svg).toHaveAttribute('data-current', '0');
+  await expect(svg).toHaveAttribute('data-current', String((await readBoard(svg)).solution[0]));
   await expect(svg.locator('image[data-role="rabbit"]')).toHaveCount(1);
   await expect(svg.locator('image[data-role="carrot"]')).toHaveCount(1);
   await expect(page.getByText('1 / 3 탐험')).toBeVisible();
@@ -93,7 +93,7 @@ test('dragging from the rabbit into an open neighbour extends the path, and 다�
   await expect(svg).toHaveAttribute('data-path-length', '2');
   await page.getByRole('button', { name: '다시 그리기' }).click();
   await expect(svg).toHaveAttribute('data-path-length', '1');
-  await expect(svg).toHaveAttribute('data-current', '0');
+  await expect(svg).toHaveAttribute('data-current', String(solution[0]));
 });
 
 test('tapping moves one step, but never through a wall', async ({ page }) => {
@@ -135,7 +135,7 @@ test('solving all three mazes finishes the run with a reward', async ({ page }) 
   await expect(page.getByRole('heading', { name: '미로를 모두 통과했어요!' })).toBeVisible();
   await expect(page.getByText('토끼가 당근을 3개 찾았어요.')).toBeVisible();
   await expect(page.getByText('게임 클리어!')).toBeVisible();
-  await expect(page.getByText('길을 잘 찾아 토끼를 집까지 데려다줬어요!')).toBeVisible();
+  await expect(page.getByText('토끼가 당근을 모두 찾았어요!')).toBeVisible();
   const records = await page.evaluate(() => JSON.parse(localStorage.getItem('kidsedu-gamification') ?? '{"state":{"gameRecords":[]}}').state.gameRecords);
   expect(records.filter((record: { gameId: string }) => record.gameId === 'maze')).toHaveLength(1);
   expect(records[0]).toMatchObject({ gameId: 'maze', score: 3, stars: 3 });
@@ -149,8 +149,11 @@ test('the solution route really is walkable: every consecutive pair is adjacent 
   const svg = page.locator('svg[data-maze]');
   const { size, solution, walls } = await readBoard(svg);
   expect(size).toBe(7);
-  expect(solution[0]).toBe(0);
-  expect(solution[solution.length - 1]).toBe(size * size - 1);
+  const start = solution[0], goal = solution[solution.length - 1];
+  expect(Math.max(Math.abs(start % size - goal % size),
+    Math.abs(Math.floor(start / size) - Math.floor(goal / size)))).toBe(size - 1);
+  await expect(svg).toHaveAttribute('data-start', String(start));
+  await expect(svg).toHaveAttribute('data-goal', String(goal));
   for (let i = 1; i < solution.length; i++) {
     const [from, to] = [solution[i - 1], solution[i]];
     const dr = Math.floor(to / size) - Math.floor(from / size), dc = (to % size) - (from % size);
@@ -158,4 +161,26 @@ test('the solution route really is walkable: every consecutive pair is adjacent 
     const bit = dr === -1 ? 1 : dc === 1 ? 2 : dr === 1 ? 4 : 8;
     expect(walls[from] & bit).toBe(0);
   }
+});
+
+test('새 미로는 현재 판만 바꾸고, 이어하기는 바꾼 미로와 진행 단계를 복원한다', async ({ page }) => {
+  await startGame(page);
+  const svg = page.locator('svg[data-maze]');
+  await solveMaze(page);
+  await expect(page.getByText('2 / 3 탐험')).toBeVisible();
+  const before = await readBoard(svg);
+  await page.getByRole('button', { name: '새 미로' }).click();
+  const next = await readBoard(svg);
+  expect(next.walls).not.toEqual(before.walls);
+  expect(next.solution[0]).not.toBe(before.solution[0]);
+  expect(next.solution.at(-1)).not.toBe(before.solution.at(-1));
+  const point = next.center(next.solution[1]);
+  await page.mouse.click(point.x, point.y);
+  await expect(svg).toHaveAttribute('data-path-length', '2');
+  await page.goto('/games/maze?resume=1');
+  await expect(page.getByText('2 / 3 탐험')).toBeVisible();
+  await expect(svg).toHaveAttribute('data-current', String(next.solution[1]));
+  expect((await readBoard(svg)).walls).toEqual(next.walls);
+  await solveMaze(page);
+  await expect(page.getByText('3 / 3 탐험')).toBeVisible();
 });

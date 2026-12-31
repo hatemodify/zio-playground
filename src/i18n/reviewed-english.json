@@ -1,4 +1,5 @@
 {
+  "토끼가 당근을 모두 찾았어요!": "The rabbit found all the carrots!",
   "기본 놀이": "Core games",
   "숲속 몸짓 놀이": "Forest moves",
   "동물 친구를 보고 움직여요. 카메라나 화면 버튼으로 놀 수 있어요.": "Follow the animals using your camera or the buttons.",
@@ -574,5 +575,21 @@
   "연결 정보를 복사했어요.": "Connection details copied.",
   "복사할 수 없습니다. 연결 정보를 직접 선택해 전달해 주세요.": "Could not copy. Select and share the connection details manually.",
   "먼저 화면 연결을 시작해 주세요.": "Start the game screen connection first.",
-  "게임 화면을 준비할 수 없습니다.": "Could not prepare the game screen."
+  "게임 화면을 준비할 수 없습니다.": "Could not prepare the game screen.",
+  "매번 달라지는 미로에서 토끼와 당근을 찾아요.": "Find the rabbit and carrot in a new maze every time.",
+  "벽에 막히면 돌아가서 다른 길을 찾아요.": "If a wall blocks you, backtrack and try another path.",
+  "자동차를 탄 두더지를 잡고 폭탄은 피해요!": "Tap the mole drivers and avoid bombs!",
+  "구멍에서 두더지 자동차가 튀어나와요": "Mole drivers pop out of the holes.",
+  "목표만큼 두더지를 잡으면 다음 단계로 올라가요": "Catch enough moles to advance to the next stage.",
+  "파란 차를 운전하며 별을 모아 결승선까지 달려요.": "Drive the blue car to the finish and collect stars.",
+  "화면 버튼이나 방향키로 차선을 바꿔요.": "Use the buttons or arrow keys to change lanes.",
+  "카메라를 켜면 몸을 옆으로 움직여서 운전할 수 있어요.": "With the camera on, step sideways to steer.",
+  "쿠키 친구와 뛰고 숙이며 사탕 숲을 달려요.": "Jump and duck with a cookie friend in the candy forest.",
+  "새 미로": "New maze",
+  "다시 그리기": "Clear path",
+  "매번 토끼와 당근의 위치가 달라져요.": "The rabbit and carrot move to new places in each maze.",
+  "비행 길을 누르거나 방향키로 움직여요.": "Tap a lane or use the arrow keys to move.",
+  "내 우주선": "My spaceship",
+  "하트 3개로 30초 동안 신나게 비행해요.": "Fly for 30 seconds with three hearts!",
+  "반짝이는 별을 모으고 갈색 운석을 피해요.": "Collect shiny stars and avoid brown meteors."
 }

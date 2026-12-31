@@ -1,0 +1,223 @@
+/* Keep the playfield, directions and touch controls together on small screens. */
+main[data-game]:has(.arcade-layout) .adventure-page { max-width: clamp(850px, calc(166dvh - 265px), 1160px); }
+.arcade-layout { display: grid; grid-template-columns: minmax(0,1fr) 274px; align-items: start; gap: 18px; }
+.arcade-side { display: grid; gap: 16px; min-width: 0; }
+.arcade-console, .arcade-side > section {
+  color: var(--toy-ink);
+  background: #fffdf9;
+  border: 3px solid white;
+  border-radius: 28px;
+  padding: 14px;
+  box-shadow: var(--toy-shadow);
+  min-width: 0;
+}
+.arcade-side > section { padding: 18px; }
+.arcade-tips h2, .arcade-camera h2, .arcade-overlay h3 { font: 400 22px/1.2 var(--toy-title); }
+.arcade-tips > div { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-weight: 690; font-size: 14px; }
+.arcade-art { object-fit: contain; user-select: none; pointer-events: none; }
+.arcade-tips img { width: 48px; height: 48px; padding: 4px; border-radius: 15px; background: var(--play-tint); }
+.arcade-tips > div:nth-child(3) img { background: #ffe8dd; }
+.arcade-tips > div:last-child img { background: #fff2bf; }
+.arcade-camera { display: grid; gap: 10px; }
+.arcade-camera p, .arcade-camera summary { color: #665d78; font-size: 14px; line-height: 1.5; font-weight: 580; }
+.arcade-camera summary { cursor: pointer; }
+.arcade-hud, .run-progress, .arcade-buttons, .arcade-score, .arcade-hearts {
+  display: flex; gap: 8px; align-items: center; justify-content: space-between;
+}
+.arcade-hud { padding: 0 4px 12px; flex-wrap: wrap; font: 400 clamp(16px,1.7vw,21px)/1.1 var(--toy-title); }
+.arcade-hearts { gap: 2px; }
+.arcade-hearts img { width: clamp(18px,2.3vw,27px); }
+.arcade-hearts img[data-empty=true] { filter: grayscale(1); opacity: .24; }
+.arcade-stage { padding: 7px 12px; border-radius: 13px; background: var(--play-tint); font-weight: 400; }
+.arcade-score { gap: 4px; }
+.arcade-score img { width: 1.42em; height: 1.42em; }
+.arcade-small { padding: 7px 12px; min-height: 40px; border-radius: 14px; background: #f1edfa; color: #5b4980; font: 400 17px/1 var(--toy-title); }
+.arcade-small[aria-pressed=true] { background: #c8f3e1; color: #17654e; }
+.arcade-screen { position: relative; border-radius: 21px; overflow: hidden; background: #b3e4fd; }
+.arcade-screen canvas { display: block; width: 100%; }
+.run-progress { margin: 14px 3px 10px; font-size: 14px; font-weight: 750; color: #665879; }
+.run-progress progress { min-width: 0; flex: 1; height: 11px; }
+.arcade-notice { font-size: 15px; text-align: center; font-weight: 650; color: var(--toy-teal); margin: 11px auto; }
+.arcade-buttons { flex-wrap: wrap; justify-content: center; }
+.arcade-buttons:empty { display: none; }
+.arcade-buttons button { flex: 1; min-width: fit-content; }
+main[data-game] .arcade-buttons .adventure-primary { font: 400 23px/1.2 var(--toy-title); }
+.arcade-camera .arcade-buttons button { font-size: 15px; padding: 8px; min-height: 46px; }
+.play-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-bottom: 5px; }
+.play-keys button {
+  min-height: 58px;
+  border-radius: 19px;
+  font: 400 23px/1.2 var(--toy-title);
+  color: #174d4d;
+  touch-action: none;
+  background: linear-gradient(#adf3d8,#79e0c6);
+  box-shadow: 0 5px #47ae99, inset 0 2px #ffffff68;
+  user-select: none;
+}
+.play-keys button + button { color: #60335f; background: linear-gradient(#ffdaea,#ffb6d3); box-shadow: 0 5px #d880a6, inset 0 2px #ffffff68; }
+.play-keys button:disabled { opacity: .46; }
+.play-keys button:active:not(:disabled), .arcade-small:active { transform: translateY(3px); box-shadow: none; }
+.run-overlay, .arcade-overlay {
+  position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; background: #2619426b;
+  text-align: center; color: white; padding: 16px; z-index: 4;
+}
+.run-overlay strong { font: 400 clamp(27px,4vw,48px)/1.15 var(--toy-title); text-shadow: 0 3px 0 #352453; }
+.arcade-theater {
+  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; background: #fff9f3; border: none; border-radius: 0; padding: 6px;
+}
+.arcade-theater > * { width: min(100%, calc((100dvh - 144px) * 16 / 9)); }
+.arcade-theater :is(.play-keys,.arcade-buttons) { margin-top: 10px; min-width: min(320px,100%); }
+@media (max-width: 920px) {
+  .arcade-layout { grid-template-columns: minmax(0,1fr); }
+  .arcade-side { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+}
+@media (max-width: 639px) {
+  .arcade-side { grid-template-columns: minmax(0,1fr); }
+  .arcade-console { padding: 9px 8px 12px; }
+  .arcade-screen { border-radius: 16px; }
+  .arcade-hud { gap: 4px; padding: 0 0 9px; }
+  .arcade-stage { padding: 7px; }
+  .arcade-small { font-size: 14px; padding: 6px 8px; }
+  .race-speed { display: none; }
+  .arcade-notice { font-size: 14px; }
+  .run-progress { font-size: 12px; }
+  .arcade-side > section { padding: 13px; }
+  .arcade-tips > div { margin-top: 7px; }
+  .arcade-tips img { width: 40px; height: 40px; }
+}
+main[data-game="whack-a-mole"] .adventure-page { max-width: min(100%, max(390px, 100dvh - 315px), 684px); padding-inline: 8px; gap: 7px; }
+.mole-console { padding: 7px; }
+.mole-console .arcade-hud { padding-bottom: 0; }
+.mole-goal, .mole-legend { display: flex; justify-content: center; align-items: center; gap: 9px; padding: 4px 6px; font: 400 19px/1.1 var(--toy-title); }
+.mole-goal progress { flex: 1; min-width: 0; height: 14px; }
+.mole-console :is(.mole-goal,.mole-legend) img { width: 40px; height: 40px; }
+.mole-legend img + img { margin-left: 16px; }
+.mole-legend { margin-top: 5px; }
+.pop-meadow {
+  position: relative; aspect-ratio: 1;
+  background: #b6e378 url('/assets/toys/arcade/garden.webp') center / cover;
+  border-radius: 20px; overflow: hidden; box-shadow: 0 4px #77b354;
+  touch-action: none;
+}
+.mole-grid { position: absolute; inset: 4% 6.5% 12%; display: grid; grid-template: repeat(3,1fr) / repeat(3,1fr); }
+.mole-hole { position: relative; display: grid; place-items: center; user-select: none; touch-action: manipulation; border-radius: 22px; }
+.mole-driver { position: absolute; width: 86%; height: 97%; bottom: 8%; transform-origin: center bottom; filter: drop-shadow(0 4px 2px #4b25365c); }
+.mole-driver img { width: 100%; height: 100%; }
+.mole-points { pointer-events: none; position: absolute; padding: 6px 11px; border-radius: 20px; background: #fff6c2; color: #236c53; font: 400 28px/1 var(--toy-title); box-shadow: 0 3px #82512a55; }
+.mole-hole[data-feedback=bomb] .mole-points { background: #bc2951; color: white; }
+@media(max-width: 480px) {
+  .mole-console { padding: 5px; }
+  .mole-console :is(.mole-goal,.mole-legend) img { width: 33px; height: 33px; }
+  .mole-legend { font-size: 16px; }
+}
+
+main[data-game="rocket-ride"] .adventure-page:has(.flight-console) { max-width: 848px; }
+.rocket-field {
+  position: relative; display: flex; height: clamp(266px, 100dvh - 372px, 560px); margin-bottom: 14px;
+  isolation: isolate; border-radius: 21px; overflow: hidden; touch-action: manipulation;
+  background: linear-gradient(#20114231,#26194770), url('/assets/toys/backgrounds/space.webp') center top / cover no-repeat, #29185f;
+}
+.rocket-field::before {
+  content: ''; position: absolute; inset: -220px 0 0; pointer-events: none;
+  background: radial-gradient(ellipse 2px 5px at 24% 87%,#fff8bcbb,transparent),
+    radial-gradient(ellipse 2px 4px at 78% 21%,#fff9,transparent);
+  background-size: 112px 110px; animation: star-drift 4s linear infinite;
+}
+.flight-lane { flex: 1; border-inline-end: 2px dashed #ffffff30; transition: background-color 140ms; }
+.flight-lane:nth-child(3) { border: 0; }
+.flight-lane[aria-pressed=true] { background: linear-gradient(transparent,#a4dbfe25 40%,#81e3ff59); box-shadow: inset 0 -6px #88f6fa; }
+.flight-object, .flight-ship, .flight-points { position: absolute; transform: translate(-50%,-50%); pointer-events: none; }
+.flight-object { width: clamp(33px,6dvh,65px); }
+.flight-star { filter: drop-shadow(0 0 6px #ffd446); }
+.flight-meteor { filter: drop-shadow(0 0 6px #ff926b); }
+.flight-meteor img { animation: meteor-turn 5s infinite linear; }
+.flight-meteor::before {
+  content: ''; position: absolute; inset: -54% 14% 42%; z-index: -1;
+  background: linear-gradient(transparent,#ff7759); border-radius: 70% 70% 0 0;
+}
+.flight-ship { top: 82%; height: 22%; aspect-ratio: 226 / 348; transition: left .14s ease-out; }
+.flight-ship img { height: 100%; }
+.flight-ship::before {
+  content: ''; position: absolute; inset: 80% 25% -23%; z-index: -1;
+  background: linear-gradient(#fff4c3,#ffbb24 40%,#fa675e); border-radius: 50% 50% 85% 85%;
+  filter: drop-shadow(0 0 8px #ffb347); animation: thrust .17s ease-in-out infinite alternate;
+}
+.flight-ship[data-hit=true]::after {
+  content: ''; position: absolute; inset: -6% -35%; border-radius: 50%;
+  background: #90eeff35; border: 3px solid #a6ffff; box-shadow: inset 0 0 12px #affaff;
+}
+.flight-points {
+  top: 65%; color: white; text-shadow: 0 3px #71438c; font: 400 32px/1 var(--toy-title);
+  animation: flight-pickup .52s ease-out both;
+}
+.rocket-field[data-paused=true] *, .rocket-field[data-paused=true]::before, .rocket-field[data-paused=true] *::before { animation-play-state: paused; }
+@keyframes thrust { to { transform: scaleY(.65); } }
+@keyframes flight-pickup { to { opacity: 0; transform: translate(-50%, -155%); } }
+@keyframes star-drift { to { transform: translateY(220px); } }
+@keyframes meteor-turn { to { transform: rotate(360deg); } }
+@media(max-width: 680px) {
+  .rocket-field { background-image: linear-gradient(#22184535,#30185585), url('/assets/toys/backgrounds/orbit.webp'); height: clamp(246px,100dvh - 378px,590px); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .flight-ship::before, .rocket-field::before, .flight-meteor img { animation: none; }
+  .flight-ship { transition: none; }
+}
+
+@media (min-width: 640px) and (min-height: 590px) and (max-height: 840px) {
+  main[data-game] .adventure-page:has(.arcade-console) { gap: 8px; padding-top: 8px; }
+  .adventure-page:has(.arcade-console) .adventure-heading { padding-block: 0; }
+  .adventure-page:has(.arcade-console) .adventure-eyebrow { display: none; }
+  .arcade-layout .arcade-screen { max-width: max(365px, calc((100dvh - 368px) * 1.66)); margin-inline: auto; }
+  .arcade-layout .arcade-theater .arcade-screen { max-width: none; }
+  .arcade-console:not(.arcade-theater) .arcade-hud { padding-bottom: 6px; }
+  .arcade-notice { margin-block: 8px; }
+  .arcade-tips > div { margin-top: 6px; }
+}
+@media (max-width: 385px) {
+  .arcade-hud { font-size: 14px; gap: 2px; }
+  .arcade-hud .arcade-small { font-size: 13px; padding-inline: 5px; }
+  .arcade-score { gap: 2px; }
+  .arcade-stage { padding-inline: 4px; }
+  .arcade-hearts { gap: 0; }
+  .arcade-hearts img { width: 16px; }
+}
+
+/* On landscape phones the buttons sit beside the field, within reach of a thumb. */
+@media (orientation: landscape) and (max-height: 589px) {
+  main[data-game] .adventure-page:has(.arcade-console,.maze-board) {
+    --board-h: max(176px, 100dvh - 136px);
+    max-width: 960px; gap: 6px; padding: 4px 9px 12px;
+  }
+  .adventure-page:has(.arcade-console,.maze-board) .adventure-heading { padding: 0; }
+  .adventure-page:has(.arcade-console,.maze-board) .adventure-heading :is(h1,p) { margin: 0; font-size: 20px; }
+  .adventure-page:has(.arcade-console,.maze-board) .adventure-heading p,
+  main[data-game] .adventure-page:has(.arcade-console,.maze-board) .adventure-heading::before { display: none; }
+  .arcade-layout { grid-template-columns: minmax(0,1fr); }
+  .arcade-console:not(.arcade-theater), .adventure-page .maze-board {
+    display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr);
+    gap: 7px 14px; align-content: center; align-items: center; padding: 7px;
+  }
+  .arcade-console:not(.arcade-theater) > :is(.arcade-screen,.rocket-field,.pop-meadow),
+  .adventure-page .maze-stage { grid-row: 1 / span 4; grid-column: 1; width: 100%; margin: auto; }
+  .arcade-console:not(.arcade-theater) .arcade-screen { max-width: calc(var(--board-h) * 1.66); }
+  .arcade-console:not(.arcade-theater) .rocket-field { height: var(--board-h); }
+  .arcade-console:not(.arcade-theater) :is(.arcade-notice,.run-progress,.arcade-hud) { margin: 0; padding: 0; font-size: 14px; }
+  .arcade-console:not(.arcade-theater) .arcade-hud { gap: 4px; }
+  .arcade-console .arcade-small { padding: 6px 8px; font-size: 14px; }
+  .arcade-console :is(.race-speed,.run-progress span:last-child) { display: none; }
+  .play-keys button { font-size: 19px; }
+  .arcade-console:not(.arcade-theater) .pop-meadow { max-width: var(--board-h); padding: 0; }
+  .mole-legend { flex-wrap: wrap; font-size: 15px; }
+  .mole-legend img + img { margin: 0; }
+  .mole-console .mole-legend img { width: 28px; height: 28px; }
+  .mole-console .arcade-overlay { gap: 3px; padding: 5px; }
+  .mole-console .arcade-overlay > div { display: none; }
+  .flight-console .play-keys { grid-row: 3; }
+  main[data-game] .maze-board[data-theme] .maze-svg { width: min(100%, var(--board-h)); }
+}
+@media (orientation: landscape) and (max-height: 589px) and (max-width: 767px) {
+  main[data-game] .adventure-page:has(.arcade-console,.maze-board) { --board-h: max(160px, 100dvh - 208px); }
+  .arcade-layout .arcade-console:not(.arcade-theater) .arcade-notice { font-size: 12px; }
+  .mole-legend { gap: 3px; }
+}

@@ -5,6 +5,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath, URL } from 'url';
 
 export default defineConfig({
+  // The pose worker starts on demand. Discover its dependency now to avoid a
+  // Vite page reload in the middle of camera setup on the first visit.
+  optimizeDeps: { include: ['@mediapipe/tasks-vision'] },
   plugins: [
     react(),
     tailwindcss(),

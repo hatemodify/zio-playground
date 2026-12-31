@@ -1,4 +1,4 @@
-import { useSettingsStore } from '@/stores/settings-store';
+import { paint, shadow, sprite, ToySky } from './toyCanvas.ts';
 
 const WIDTH = 800;
 const HEIGHT = 480;
@@ -18,16 +18,17 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 const roadHalf = (y: number) => 95 + (y - HORIZON) / (ROAD_BOTTOM - HORIZON) * 235;
 const roadCenter = (y: number, distance: number) => WIDTH / 2 + Math.sin(distance / 340 + (HEIGHT - y) / 280) * (y - HORIZON) * 0.075;
 
-function loadCar(color: 'blue' | 'red' | 'green') {
-  const image = new Image();
-  image.src = `/assets/kenney/cars/car-${color}.png`;
-  return image;
-}
-
 export class TiltRace {
   private ctx: CanvasRenderingContext2D;
-  private sprites = { blue: loadCar('blue'), red: loadCar('red'), green: loadCar('green') };
-  private village = new Image();
+  private sky = new ToySky();
+  private sprites = { blue: sprite('speedy'), red: sprite('cherry'), green: sprite('kiwi'), coin: sprite('sunstar') };
+  private village = sprite('gates');
+  private scenery = [
+    { art: sprite('tree', 'items'), base: .42, width: 1 },
+    { art: sprite('bush', 'items'), base: .21, width: 1 },
+    { art: sprite('spruce', 'items'), base: .41, width: 1 },
+    { art: sprite('flower', 'items'), base: .14, width: .48 },
+  ];
   private phase: RacePhase = 'ready';
   private distance = 0;
   private score = 0;
@@ -58,7 +59,6 @@ export class TiltRace {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('레이싱 화면을 준비할 수 없습니다.');
     this.ctx = ctx;
-    this.village.src = '/assets/toys/items/street.webp';
     this.onEvent = onEvent;
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
@@ -82,7 +82,7 @@ export class TiltRace {
     this.impactUntil = 0;
     this.traffic = [];
     this.sparks = [];
-    this.nextSpawn = 0.8;
+    this.nextSpawn = 0.3;
     this.objectId = 0;
     this.invulnerableUntil = 0;
     this.lastStage = 1;
@@ -122,7 +122,7 @@ export class TiltRace {
 
   private spawn() {
     const lane = LANES[Math.floor(Math.random() * LANES.length)];
-    const kind = this.objectId % 4 === 3 ? 'coin' : 'car';
+    const kind = this.objectId % 3 === 0 ? 'coin' : 'car';
     this.traffic.push({ id: ++this.objectId, lane, depth: 0.025, kind, color: Math.random() < 0.5 ? 'red' : 'green', checked: false, collected: false });
   }
 
@@ -162,7 +162,7 @@ export class TiltRace {
           item.checked = true;
           if (Math.abs(item.lane - this.carPosition) < (item.kind === 'coin' ? 0.31 : 0.34)) {
             const pointY = HORIZON + Math.pow(item.depth, 1.45) * (HEIGHT - HORIZON);
-            const pointX = roadCenter(pointY, this.distance) + item.lane * roadHalf(pointY) * 0.73;
+            const pointX = roadCenter(pointY, this.distance) + item.lane * roadHalf(pointY);
             if (item.kind === 'coin') {
               item.collected = true;
               this.coins++;
@@ -195,88 +195,46 @@ export class TiltRace {
 
   private render(now: number) {
     const ctx = this.ctx;
-    const english = useSettingsStore.getState().language === 'en';
+    const stage = this.lastStage;
     const impact = clamp((this.impactUntil - now) / 430, 0, 1);
     ctx.save();
-    ctx.fillStyle = '#73c6eb'; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    if (impact > 0) ctx.translate(Math.sin(now * 0.18) * impact * 8, Math.cos(now * 0.21) * impact * 5);
-    const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-    sky.addColorStop(0, '#70c9ef'); sky.addColorStop(0.42, '#b4e9f6'); sky.addColorStop(1, '#fff0be');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    ctx.fillStyle = '#fff3a3'; ctx.beginPath(); ctx.arc(630, 105, 54, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#a9c7c9';
-    for (let x = -100; x < WIDTH + 100; x += 135) {
-      ctx.beginPath(); ctx.moveTo(x, HORIZON + 22); ctx.lineTo(x + 70, 66 + (x % 3) * 8); ctx.lineTo(x + 150, HORIZON + 22); ctx.fill();
-    }
-    ctx.fillStyle = '#8bd2a0'; ctx.fillRect(0, HORIZON + 17, WIDTH, HEIGHT);
-    if (this.village.naturalWidth) {
-      const width = WIDTH * .46;
-      for (const x of [-width * .12, WIDTH - width * .88]) {
-        ctx.drawImage(this.village, x, HORIZON + 22 - width * 260 / 1200, width, width * 260 / 1200);
+    if (impact > 0) ctx.translate(Math.sin(now * .18) * impact * 5, 0);
+    this.sky.draw(ctx, WIDTH, HORIZON, stage, this.distance * .18);
+    ctx.fillStyle = ['#a8dc68', '#84d4aa', '#ffd18a'][stage - 1];
+    ctx.fillRect(0, HORIZON, WIDTH, HEIGHT - HORIZON);
+    paint(ctx, this.village, WIDTH / 2, HORIZON - 43, WIDTH, 130);
+    this.drawRoad();
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 8; i++) {
+        const d = (i / 8 + this.distance / 166) % 1;
+        const y = HORIZON + d ** 1.7 * (HEIGHT - HORIZON);
+        const x = roadCenter(y, this.distance) + side * (roadHalf(y) + 30 + 55 * d);
+        const size = 29 + d * 124;
+        const prop = this.scenery[(i + stage + side) % this.scenery.length];
+        const w = size * prop.width;
+        shadow(ctx, x, y, w * .65);
+        paint(ctx, prop.art, x, y - w * prop.base, w, w);
       }
     }
-    ctx.fillStyle = '#70c997';
-    for (let index = 0; index < 7; index++) {
-      const depth = (index / 7 + this.distance / 120) % 1;
-      const y = HORIZON + Math.pow(depth, 1.7) * (HEIGHT - HORIZON);
-      const size = 6 + depth * 44;
-      const half = roadHalf(y);
-      const center = roadCenter(y, this.distance);
-      for (const side of [-1, 1]) {
-        const x = center + side * (half + 18 + depth * 25);
-        ctx.fillStyle = '#617f65'; ctx.fillRect(x - size * .08, y - size * .2, size * .16, size * .65);
-        ctx.fillStyle = index % 3 === 0 ? '#f692ab' : '#38b995';
-        ctx.beginPath(); ctx.arc(x, y - size * .55, size * .38, 0, Math.PI * 2); ctx.fill();
-      }
+    if (this.phase === 'ready') {
+      this.drawTraffic('red', LANES[0], .53);
+      this.drawTraffic('green', LANES[2], .39);
+      this.drawTraffic('coin', LANES[1], .58);
     }
-    for (let y = HORIZON; y < HEIGHT; y += 3) {
-      const half = roadHalf(y);
-      const center = roadCenter(y, this.distance);
-      ctx.fillStyle = '#5f697b'; ctx.fillRect(center - half, y, half * 2, 3);
-      const stripe = Math.floor((y + this.distance * 2.8) / 24) % 2 === 0;
-      ctx.fillStyle = stripe ? '#f4e2c4' : '#ec7a87';
-      ctx.fillRect(center - half, y, 7 + (y - HORIZON) * .035, 3);
-      ctx.fillRect(center + half - 7 - (y - HORIZON) * .035, y, 7 + (y - HORIZON) * .035, 3);
-      if (Math.floor((y + this.distance * 2.8) / 35) % 3 !== 0) continue;
-      ctx.fillStyle = '#d4d9e6';
-      for (const lane of [-1 / 3, 1 / 3]) ctx.fillRect(center + lane * half - 1, y, 2 + (y - HORIZON) * .012, 4);
+    for (let i = this.traffic.length - 1; i >= 0; i--) {
+      const item = this.traffic[i];
+      this.drawTraffic(item.kind === 'coin' ? 'coin' : item.color, item.lane, item.depth);
     }
-    if (this.phase === 'running') {
-      ctx.strokeStyle = 'rgba(255, 240, 210, .28)';
-      ctx.lineWidth = 2;
-      for (let index = 0; index < 12; index++) {
-        const depth = ((index * 0.093 + this.distance * 0.008) % 1 + 1) % 1;
-        const y = HORIZON + Math.pow(depth, 1.45) * (HEIGHT - HORIZON);
-        const half = roadHalf(y);
-        const center = roadCenter(y, this.distance);
-        for (const side of [-1, 1]) {
-          const x = center + side * (half + 16 + depth * 18);
-          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + side * depth * 12, y + 8 + depth * 26); ctx.stroke();
-        }
-      }
-    }
-    for (const item of this.traffic) {
-      const depth = item.depth;
-      const y = HORIZON + Math.pow(depth, 1.45) * (HEIGHT - HORIZON);
-      const x = roadCenter(y, this.distance) + item.lane * roadHalf(y) * .73;
-      const size = 14 + depth * 78;
-      if (item.kind === 'coin') {
-        const radius = size * .37;
-        ctx.fillStyle = '#ffe89e'; ctx.beginPath(); ctx.arc(x, y - size * .3, radius + 4, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffbd4d'; ctx.beginPath(); ctx.arc(x, y - size * .3, radius, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff2bc'; ctx.font = `900 ${Math.max(12, size * .42)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('★', x, y - size * .15); ctx.textAlign = 'start';
-      } else {
-        this.drawCar(this.sprites[item.color], x, y, size * .7, size * 1.2, false);
-      }
-    }
-    const playerY = 411;
-    const playerX = roadCenter(playerY, this.distance) + this.carPosition * roadHalf(playerY) * .73;
-    const lean = clamp((LANES[this.targetLane] - this.carPosition) * 0.21, -0.13, 0.13);
-    ctx.fillStyle = 'rgba(90, 226, 255, .17)';
-    ctx.beginPath(); ctx.ellipse(playerX, playerY + 8, 49, 13, 0, 0, Math.PI * 2); ctx.fill();
-    if (!(this.phase === 'running' && now < this.invulnerableUntil && Math.floor(now / 90) % 2 === 0)) {
-      this.drawCar(this.sprites.blue, playerX, playerY, 76, 122, true, lean);
-    }
+    const playerY = 410;
+    const playerX = roadCenter(playerY, this.distance) + this.carPosition * roadHalf(playerY);
+    const lean = clamp((LANES[this.targetLane] - this.carPosition) * .21, -.13, .13);
+    shadow(ctx, playerX, playerY + 49, 103);
+    ctx.save();
+    ctx.translate(playerX, playerY);
+    ctx.rotate(lean);
+    if (this.phase === 'running' && now < this.invulnerableUntil && Math.floor(now / 90) % 2 === 0) ctx.globalAlpha = .48;
+    paint(ctx, this.sprites.blue, 0, 0, 102, 113);
+    ctx.restore();
     for (const spark of this.sparks) {
       ctx.globalAlpha = clamp(spark.life / .65, 0, 1);
       ctx.fillStyle = spark.color; ctx.fillRect(spark.x, spark.y, 6, 6);
@@ -286,32 +244,43 @@ export class TiltRace {
       ctx.fillStyle = `rgba(255, 92, 100, ${impact * 0.18})`;
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
     }
-    const shade = ctx.createLinearGradient(0, 0, 0, 190);
-    shade.addColorStop(0, 'rgba(31, 66, 95, .18)'); shade.addColorStop(1, 'rgba(31, 66, 95, 0)');
-    ctx.fillStyle = shade; ctx.fillRect(0, 0, WIDTH, 190);
-    if (this.phase !== 'running') {
-      ctx.fillStyle = 'rgba(25, 45, 83, .46)'; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-      ctx.textAlign = 'center'; ctx.fillStyle = '#fff9ec'; ctx.font = '900 48px system-ui';
-      ctx.fillText(this.phase === 'won' ? 'FINISH!' : this.phase === 'lost' ? 'GAME OVER' : this.phase === 'paused' ? 'PAUSED' : 'BODY RACE', WIDTH / 2, 210);
-      ctx.font = '700 21px system-ui'; ctx.fillStyle = '#c9f5e7';
-      ctx.fillText(this.phase === 'won' ? (english ? 'What a finish! Race again?' : '멋진 완주! 다시 달려 볼까요?')
-        : this.phase === 'lost' ? (english ? 'Try again and go farther!' : '다시 도전하면 더 멀리 갈 수 있어요')
-        : this.phase === 'paused' ? (english ? 'Press Continue to race' : '계속하기를 눌러 주세요')
-        : (english ? 'Move left or right · Dodge cars · Collect stars' : '몸을 좌우로 움직여 차량을 피하고 별을 모으세요'), WIDTH / 2, 252);
-      ctx.textAlign = 'start';
-    }
     ctx.restore();
   }
 
-  private drawCar(image: HTMLImageElement, x: number, y: number, width: number, height: number, player: boolean, lean = 0) {
+  private drawRoad() {
     const ctx = this.ctx;
-    ctx.save();
-    ctx.fillStyle = player ? 'rgba(52, 216, 245, .36)' : 'rgba(0, 0, 0, .30)';
-    ctx.beginPath(); ctx.ellipse(x, y + 2, width * .48, height * .12, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.translate(x, y - height / 2);
-    ctx.rotate(lean);
-    if (image.complete && image.naturalWidth > 0) ctx.drawImage(image, -width / 2, -height / 2, width, height);
-    else { ctx.fillStyle = player ? '#40c5f1' : '#f17988'; ctx.fillRect(-width / 2, -height / 2, width, height); }
-    ctx.restore();
+    const road = ctx.createLinearGradient(0, HORIZON, 0, HEIGHT);
+    road.addColorStop(0, '#95a3b9');
+    road.addColorStop(1, '#627395');
+    const stripe = (start: number, end: number, y1: number, y2: number, color: string | CanvasGradient) => {
+      const edge = (y: number, fraction: number) => roadCenter(y, this.distance) + fraction * roadHalf(y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(edge(y1, start), y1); ctx.lineTo(edge(y1, end), y1);
+      ctx.lineTo(edge(y2, end), y2); ctx.lineTo(edge(y2, start), y2);
+      ctx.fill();
+    };
+    // Subdivide the bend into strips; the markings grow as they approach the player.
+    const step = this.distance / 8;
+    const y = (i: number) => HORIZON + (HEIGHT - HORIZON) * clamp((i + step % 1) / 16, 0, 1) ** 1.6;
+    for (let i = -1; i < 16; i++) {
+      const from = y(i), to = y(i + 1) + 1;
+      const index = i - Math.floor(step);
+      stripe(-1, 1, from, to, road);
+      for (const side of [-1, 1]) {
+        stripe(.94 * side, side, from, to, index % 2 ? '#fff4db' : '#ff736e');
+        stripe(.893 * side, .905 * side, from, to, '#fff6db');
+        if (index % 3 === 0) stripe(.321 * side, .347 * side, from, to, '#fffdf0');
+      }
+    }
+  }
+
+  private drawTraffic(kind: 'coin' | 'green' | 'red', lane: number, depth: number) {
+    const y = HORIZON + depth ** 1.45 * (HEIGHT - HORIZON);
+    const x = roadCenter(y, this.distance) + lane * roadHalf(y);
+    const size = 24 + depth * 79;
+    const star = kind === 'coin';
+    shadow(this.ctx, x, y + size * .47, size * .92);
+    paint(this.ctx, this.sprites[kind], x, y, size, size * (star ? 1 : 1.1));
   }
 }
